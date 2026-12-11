@@ -10,6 +10,11 @@
       "source": "/labs/:slug/",
       "destination": "/tools/:slug/",
       "permanent": true
+    },
+    {
+      "source": "/tools/ai/chat/",
+      "destination": "https://homeroom.thelabstack.ai",
+      "permanent": false
     }
   ],
   "headers": [

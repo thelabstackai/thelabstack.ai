@@ -584,21 +584,29 @@
       "addedDate": "2026-10-27"
     },
     {
-      "id": "ai-chat-playground",
-      "name": "AI Chat Playground",
-      "description": "Experiment with large language models in a chat interface.",
+      "id": "homeroom",
+      "name": "Homeroom: Private AI Chat",
+      "description": "Chat with AI models that run on your own device, or connect your own Ollama or vLLM server. Chats are encrypted and nothing is sent to AI companies.",
       "category": "ai",
-      "url": "https://ai.thelabstack.ai/ai-chat-playground",
+      "url": "https://homeroom.thelabstack.ai",
       "tags": [
         "chat",
         "llm",
-        "bot",
-        "playground"
+        "ai chat playground",
+        "private ai",
+        "local llm",
+        "on-device",
+        "ollama",
+        "vllm",
+        "gguf",
+        "offline"
       ],
-      "icon": "bot",
-      "status": "coming-soon",
+      "icon": "message-square-lock",
+      "status": "active",
       "featured": true,
-      "addedDate": "2026-10-28"
+      "processing": "browser",
+      "badge": "new",
+      "addedDate": "2026-12-11"
     },
     {
       "id": "prompt-builder",
