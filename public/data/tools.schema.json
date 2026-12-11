@@ -4,7 +4,7 @@
   "title": "TheLabStack tool registry",
   "description": "Editor hints for tools.json. The authoritative validation runs at build time (src/data/registry.ts).",
   "type": "object",
-  "required": ["labs", "tools"],
+  "required": ["categories", "tools"],
   "properties": {
     "$schema": { "type": "string" },
     "version": { "type": "integer" },
@@ -18,13 +18,13 @@
       },
       "additionalProperties": false
     },
-    "labs": { "type": "array", "items": { "$ref": "#/$defs/lab" } },
+    "categories": { "type": "array", "items": { "$ref": "#/$defs/category" } },
     "tools": { "type": "array", "items": { "$ref": "#/$defs/tool" } }
   },
   "$defs": {
     "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
     "color": { "enum": ["green", "blue", "violet", "red", "orange", "amber", "cyan", "pink", "teal", "indigo", "sky", "rose", "lime"] },
-    "lab": {
+    "category": {
       "type": "object",
       "required": ["id", "name", "slug", "description", "icon"],
       "properties": {
@@ -33,7 +33,7 @@
         "slug": { "$ref": "#/$defs/slug" },
         "tagline": { "type": "string" },
         "description": { "type": "string" },
-        "url": { "type": "string", "format": "uri", "description": "Lab subdomain. Linked only when status is active or beta." },
+        "url": { "type": "string", "format": "uri", "description": "Category subdomain. Linked only when status is active or beta." },
         "repo": { "type": "string", "format": "uri", "description": "Source repository. Only add once the repository exists." },
         "icon": { "type": "string", "description": "Lucide icon name in kebab-case, e.g. file-text. See https://lucide.dev/icons" },
         "color": { "$ref": "#/$defs/color" },
@@ -48,7 +48,7 @@
         "id": { "$ref": "#/$defs/slug" },
         "name": { "type": "string" },
         "description": { "type": "string" },
-        "category": { "$ref": "#/$defs/slug", "description": "The id of the lab this tool belongs to." },
+        "category": { "$ref": "#/$defs/slug", "description": "The id of the category this tool belongs to." },
         "url": { "type": "string", "format": "uri", "description": "Required when status is active or beta." },
         "tags": { "type": "array", "items": { "type": "string" } },
         "icon": { "type": "string", "description": "Lucide icon name in kebab-case." },

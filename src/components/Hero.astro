@@ -1,41 +1,51 @@
 ---
 import Icon from './Icon.astro';
+import AiPipeline from './AiPipeline.astro';
 import { site } from '../config/site';
-import { totals, labs } from '../data/registry';
+import { totals } from '../data/registry';
 
 const examples = ['Compress PDF', 'JSON Formatter', 'Regex Tester', 'Docker Compose', 'AI Chat'];
 const status =
   totals.available > 0
     ? `${totals.available} tools live · ${totals.tools - totals.available} in the pipeline`
-    : `Early build · first Labs in development`;
+    : `Early build · first tools in development`;
 
-// Every number shown in the terminal is computed from the registry.
-const lines: { kind: 'cmd' | 'ok' | 'info' | 'ready'; text: string }[] = [
-  { kind: 'cmd', text: 'labstack discover --all' },
-  { kind: 'ok', text: 'AI tools loaded' },
-  { kind: 'ok', text: 'Developer utilities loaded' },
-  { kind: 'ok', text: 'Open-source projects loaded' },
-  { kind: 'info', text: `${totals.labs} labs · ${totals.tools} tools indexed · ${totals.available} live` },
-  { kind: 'ready', text: 'Ready to explore.' },
-];
+// Decorative blinking "LED" pixels scattered over the dot matrix (deterministic positions).
+let seed = 11;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const pixels = Array.from({ length: 22 }, () => ({
+  left: 35 + rnd() * 63,
+  top: 4 + rnd() * 88,
+  size: rnd() > 0.7 ? 10 : 6,
+  delay: -rnd() * 6,
+  dur: 4 + rnd() * 5,
+}));
 ---
-<section class="relative isolate overflow-hidden" aria-labelledby="hero-title">
-  <div aria-hidden="true" class="bg-grid absolute inset-0 -z-10"></div>
-  <div aria-hidden="true" class="absolute left-1/2 top-[-12rem] -z-10 h-[32rem] w-[56rem] -translate-x-1/2 rounded-full blur-3xl" style="background: radial-gradient(closest-side, var(--glow), transparent)"></div>
+<section class="hero relative isolate overflow-hidden" aria-labelledby="hero-title">
+  <div aria-hidden="true" class="bg-dots absolute inset-0 -z-10"></div>
+  <div aria-hidden="true" class="hero-glow absolute -z-10"></div>
+  <div aria-hidden="true" class="absolute inset-0 -z-10">
+    {pixels.map((p) => (
+      <span class="led" style={`left:${p.left.toFixed(1)}%;top:${p.top.toFixed(1)}%;width:${p.size}px;height:${p.size}px;animation-delay:${p.delay.toFixed(2)}s;animation-duration:${p.dur.toFixed(2)}s`}></span>
+    ))}
+  </div>
 
-  <div class="container-x grid items-center gap-12 pb-12 pt-14 md:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:pb-16 lg:pt-24">
+  <div class="container-x grid items-center gap-12 pb-14 pt-14 md:pt-20 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 lg:pb-20 lg:pt-24">
     <div class="reveal">
-      <a href="#open-source" class="inline-flex items-center gap-2 rounded-full border border-line bg-card/70 py-1 pl-1.5 pr-3 text-xs text-fg-2 transition-colors hover:border-line-strong hover:text-fg">
-        <span class="shrink-0 whitespace-nowrap rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[0.6875rem] text-accent">open source</span>
+      <a href="#open-source" class="inline-flex items-center gap-2 rounded-full border border-line bg-card/70 py-1 pl-1.5 pr-3 text-xs text-fg-2 backdrop-blur transition-colors hover:border-line-strong hover:text-fg">
+        <span class="relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[0.6875rem] text-accent">
+          <span class="relative flex size-1.5"><span class="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-75"></span><span class="relative inline-flex size-1.5 rounded-full bg-accent"></span></span>
+          open source
+        </span>
         {status}
         <Icon name="chevron-right" class="size-3.5" />
       </a>
 
-      <h1 id="hero-title" class="mt-6 text-[clamp(2.6rem,1.6rem+4.2vw,4.5rem)] font-semibold leading-[1.02]">
-        Your Digital<br class="hidden sm:block" /> <span class="text-gradient">Engineering Lab.</span>
+      <h1 id="hero-title" class="mt-6 text-[clamp(2.6rem,1.6rem+4.2vw,4.6rem)] font-semibold leading-[1.02]">
+        Your Digital<br class="hidden sm:block" /> <span class="text-gradient">Engineering Toolkit.</span>
       </h1>
       <p class="mt-6 max-w-xl text-lg leading-relaxed text-fg-2">
-        Discover powerful AI experiments, developer utilities and open-source tools — all built to make everyday engineering simpler.
+        AI Tools, PDF Tools, Image Tools, Developer Tools and more — open-source utilities that make everyday engineering simpler.
       </p>
 
       <div class="mt-8 flex flex-wrap gap-3">
@@ -43,71 +53,31 @@ const lines: { kind: 'cmd' | 'ok' | 'info' | 'ready'; text: string }[] = [
         <a href={site.github.orgUrl} target="_blank" rel="noopener" class="btn btn-ghost"><Icon name="github" class="size-4" /> Explore on GitHub</a>
       </div>
 
-      <button type="button" data-open-search class="group mt-10 flex h-12 w-full max-w-xl items-center gap-3 rounded-xl border border-line bg-card px-4 text-left text-fg-3 shadow-[var(--shadow)] transition-colors hover:border-line-strong">
-        <Icon name="search" class="size-[18px]" />
+      <button type="button" data-open-search class="search-trigger group mt-10 flex h-12 w-full max-w-xl items-center gap-3 rounded-xl border border-line bg-card/80 px-4 text-left text-fg-3 shadow-[var(--shadow)] backdrop-blur transition-colors hover:border-accent/60">
+        <Icon name="search" class="size-[18px] text-accent" />
         <span class="flex-1 truncate text-[0.9375rem]">Search tools, utilities, experiments...</span>
         <span class="hidden gap-1 sm:flex" aria-hidden="true"><kbd class="kbd" data-mod-key>⌘</kbd><kbd class="kbd">K</kbd></span>
       </button>
       <div class="mt-3 flex flex-wrap items-center gap-2 text-xs text-fg-3">
         <span>Try</span>
         {examples.map((q) => (
-          <button type="button" data-open-search data-query={q} class="rounded-md border border-dashed border-line px-2 py-1 font-mono text-fg-2 transition-colors hover:border-line-strong hover:text-fg">{q}</button>
+          <button type="button" data-open-search data-query={q} class="rounded-md border border-dashed border-line px-2 py-1 font-mono text-fg-2 transition-colors hover:border-accent/60 hover:text-fg">{q}</button>
         ))}
       </div>
     </div>
 
-    <!-- Terminal -->
-    <div class="reveal relative [animation-delay:120ms]">
-      <div aria-hidden="true" class="absolute -inset-6 -z-10 rounded-[2rem] opacity-60 blur-2xl" style="background: conic-gradient(from 180deg, transparent, color-mix(in srgb, var(--c-green) 18%, transparent), color-mix(in srgb, var(--c-blue) 14%, transparent), color-mix(in srgb, var(--c-violet) 14%, transparent), transparent)"></div>
-      <figure class="card overflow-hidden !rounded-2xl border-line-strong bg-[color-mix(in_srgb,var(--bg-2)_92%,black)] dark:bg-[#0b1119]">
-        <figcaption class="flex items-center gap-2 border-b border-line px-4 py-3">
-          <span class="flex gap-1.5" aria-hidden="true">
-            <span class="size-3 rounded-full bg-[#f87171]/80"></span><span class="size-3 rounded-full bg-[#fbbf24]/80"></span><span class="size-3 rounded-full bg-[#75e0a2]/80"></span>
-          </span>
-          <span class="mx-auto font-mono text-xs text-fg-3">~/thelabstack — zsh</span>
-          <span class="w-[3.25rem]" aria-hidden="true"></span>
-        </figcaption>
-        <p class="sr-only">Terminal: {lines.map((l) => l.text).join('. ')}</p>
-        <pre aria-hidden="true" class="min-h-[17.5rem] overflow-x-auto p-5 font-mono text-[0.8125rem] leading-7 text-fg sm:p-6 sm:text-sm" data-terminal>{lines.map((l, i) => (
-<span class="block" data-line={i} data-kind={l.kind}>{l.kind === 'cmd' && <span class="text-accent">$ </span>}{l.kind === 'ok' && <span class="text-accent">✓ </span>}{l.kind === 'info' && <span class="text-accent-2">→ </span>}{l.kind === 'ready' && <span class="text-accent-3">❯ </span>}<span data-text class:list={[l.kind === 'cmd' && 'text-fg', l.kind === 'ok' && 'text-fg-2', l.kind === 'info' && 'text-fg-2', l.kind === 'ready' && 'text-fg font-medium']}>{l.text}</span></span>
-))}<span class="block" data-line-cursor><span class="text-accent">$ </span><span class="caret"></span></span></pre>
-        <div class="grid grid-cols-4 border-t border-line text-center sm:grid-cols-6" aria-label="Labs">
-          {labs.slice(0, 6).map((lab, i) => (
-            <a href={`#labs`} data-color={lab.color} class:list={['group flex flex-col items-center gap-1.5 border-line px-2 py-3 text-[0.6875rem] text-fg-3 transition-colors hover:bg-card hover:text-fg', i > 0 && 'border-l', i > 3 && 'hidden sm:flex']}>
-              <Icon name={lab.icon} class="size-4 text-lab" />{lab.name.replace(' Lab', '')}
-            </a>
-          ))}
-        </div>
-      </figure>
+    <div class="reveal [animation-delay:150ms]">
+      <AiPipeline />
     </div>
   </div>
 </section>
 
-<script>
-  // Typewriter for the terminal. Content is fully rendered in HTML; this only animates it.
-  const term = document.querySelector<HTMLElement>('[data-terminal]');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (term && !reduce) {
-    const lines = [...term.querySelectorAll<HTMLElement>('[data-line]')];
-    const cursor = term.querySelector<HTMLElement>('[data-line-cursor]')!;
-    const texts = lines.map((l) => l.querySelector<HTMLElement>('[data-text]')!.textContent ?? '');
-    lines.forEach((l) => (l.style.visibility = 'hidden'));
-    cursor.style.visibility = 'hidden';
-    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    (async () => {
-      await wait(350);
-      for (const [i, line] of lines.entries()) {
-        const t = line.querySelector<HTMLElement>('[data-text]')!;
-        line.style.visibility = 'visible';
-        if (line.dataset.kind === 'cmd') {
-          t.textContent = '';
-          for (const ch of texts[i]) { t.textContent += ch; await wait(38); }
-          await wait(380);
-        } else {
-          await wait(line.dataset.kind === 'ready' ? 380 : 230);
-        }
-      }
-      cursor.style.visibility = 'visible';
-    })();
+<style>
+  .hero-glow {
+    right: -18rem; top: -10rem; width: 62rem; height: 46rem; border-radius: 9999px; filter: blur(40px);
+    background: radial-gradient(closest-side, var(--glow), transparent 70%);
+    animation: glow-pulse 7s ease-in-out infinite;
   }
-</script>
+  .led { position: absolute; background: var(--accent); border-radius: 1px; opacity: 0; box-shadow: 0 0 10px var(--accent); animation: blink-px 5s ease-in-out infinite; }
+  .search-trigger:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 0 30px -10px var(--glow); }
+</style>

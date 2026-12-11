@@ -1,22 +1,22 @@
 /**
- * Tool registry — the single source of truth for every Lab and tool shown on the portal.
+ * Tool registry — the single source of truth for every category and tool shown on the portal.
  *
  * The raw data lives in /public/data/tools.json (also served publicly at /data/tools.json so
- * individual Labs can consume it). This module validates it at build time: an invalid registry
+ * individual tool apps can consume it). This module validates it at build time: an invalid registry
  * fails the build with a readable error instead of shipping a broken page.
  */
 import { z } from 'astro/zod';
 import raw from '../../public/data/tools.json';
 import { hasIcon } from '../lib/icons';
 
-export const LAB_COLORS = [
+export const CATEGORY_COLORS = [
   'green', 'blue', 'violet', 'red', 'orange', 'amber', 'cyan', 'pink', 'teal', 'indigo', 'sky', 'rose', 'lime',
 ] as const;
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be an ISO date (YYYY-MM-DD)');
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'must be kebab-case');
 
-const LabSchema = z.object({
+const CategorySchema = z.object({
   id: slug,
   name: z.string().min(1),
   slug: slug,
@@ -25,7 +25,7 @@ const LabSchema = z.object({
   url: z.url().optional(),
   repo: z.url().optional(),
   icon: z.string(),
-  color: z.enum(LAB_COLORS).default('green'),
+  color: z.enum(CATEGORY_COLORS).default('green'),
   /** active: deployed and linkable · beta: deployed, still unstable · planned: not deployed yet */
   status: z.enum(['active', 'beta', 'planned']).default('planned'),
 });
@@ -64,14 +64,14 @@ const RegistrySchema = z.object({
       featuredLimit: z.number().int().min(1).default(6),
     })
     .default({ showComingSoon: true, newBadgeDays: 30, recentLimit: 6, featuredLimit: 6 }),
-  labs: z.array(LabSchema).min(1),
+  categories: z.array(CategorySchema).min(1),
   tools: z.array(ToolSchema),
 });
 
-export type Lab = z.infer<typeof LabSchema>;
+export type Category = z.infer<typeof CategorySchema>;
 export type RawTool = z.infer<typeof ToolSchema>;
 export type Tool = RawTool & {
-  lab: Lab;
+  cat: Category;
   /** true when the tool has a working destination the user can open */
   available: boolean;
   isNew: boolean;
@@ -86,18 +86,18 @@ function load() {
   const data = parsed.data;
   const errors: string[] = [];
 
-  const labIds = new Set<string>();
-  for (const lab of data.labs) {
-    if (labIds.has(lab.id)) errors.push(`duplicate lab id "${lab.id}"`);
-    labIds.add(lab.id);
-    if (!hasIcon(lab.icon)) errors.push(`lab "${lab.id}": unknown Lucide icon "${lab.icon}"`);
-    if (lab.status !== 'planned' && !lab.url) errors.push(`lab "${lab.id}": status "${lab.status}" requires a url`);
+  const categoryIds = new Set<string>();
+  for (const cat of data.categories) {
+    if (categoryIds.has(cat.id)) errors.push(`duplicate cat id "${cat.id}"`);
+    categoryIds.add(cat.id);
+    if (!hasIcon(cat.icon)) errors.push(`cat "${cat.id}": unknown Lucide icon "${cat.icon}"`);
+    if (cat.status !== 'planned' && !cat.url) errors.push(`cat "${cat.id}": status "${cat.status}" requires a url`);
   }
   const toolIds = new Set<string>();
   for (const tool of data.tools) {
     if (toolIds.has(tool.id)) errors.push(`duplicate tool id "${tool.id}"`);
     toolIds.add(tool.id);
-    if (!labIds.has(tool.category)) errors.push(`tool "${tool.id}": unknown category "${tool.category}"`);
+    if (!categoryIds.has(tool.category)) errors.push(`tool "${tool.id}": unknown category "${tool.category}"`);
     if (!hasIcon(tool.icon)) errors.push(`tool "${tool.id}": unknown Lucide icon "${tool.icon}"`);
     if ((tool.status === 'active' || tool.status === 'beta') && !tool.url)
       errors.push(`tool "${tool.id}": status "${tool.status}" requires a url`);
@@ -109,9 +109,9 @@ function load() {
 
 const data = load();
 export const settings = data.settings;
-export const labs: Lab[] = data.labs;
+export const categories: Category[] = data.categories;
 
-const labById = new Map(labs.map((l) => [l.id, l]));
+const categoryById = new Map(categories.map((l) => [l.id, l]));
 const now = Date.now();
 const DAY = 86_400_000;
 
@@ -124,7 +124,7 @@ export const tools: Tool[] = data.tools
     const age = (now - Date.parse(t.addedDate)) / DAY;
     return {
       ...t,
-      lab: labById.get(t.category)!,
+      cat: categoryById.get(t.category)!,
       available,
       isNew: available && (t.badge === 'new' || (age >= 0 && age <= settings.newBadgeDays)),
     };
@@ -135,10 +135,10 @@ export const sortedTools = [...tools].sort(
   (a, b) => Number(b.available) - Number(a.available) || a.name.localeCompare(b.name),
 );
 
-export const toolsByLab = (labId: string) => sortedTools.filter((t) => t.category === labId);
+export const toolsByCategory = (categoryId: string) => sortedTools.filter((t) => t.category === categoryId);
 
-export const labStats = (labId: string) => {
-  const list = tools.filter((t) => t.category === labId);
+export const categoryStats = (categoryId: string) => {
+  const list = tools.filter((t) => t.category === categoryId);
   return { total: list.length, available: list.filter((t) => t.available).length };
 };
 
@@ -152,13 +152,13 @@ export const recentTools = [...tools]
   .slice(0, settings.recentLimit);
 
 export const totals = {
-  labs: labs.length,
+  categories: categories.length,
   tools: tools.length,
   available: tools.filter((t) => t.available).length,
-  activeLabs: labs.filter((l) => l.status !== 'planned').length,
+  activeCategories: categories.filter((l) => l.status !== 'planned').length,
 };
 
-export const labHost = (lab: Lab) => (lab.url ? new URL(lab.url).host : `${lab.slug}.thelabstack.ai`);
+export const categoryHost = (cat: Category) => (cat.url ? new URL(cat.url).host : `${cat.slug}.thelabstack.ai`);
 
 export const statusLabel: Record<RawTool['status'], string> = {
   active: 'Live',
@@ -170,7 +170,7 @@ export const statusLabel: Record<RawTool['status'], string> = {
 
 /** Compact index consumed by the client-side command palette (no icons/markup — keeps it small). */
 export const searchIndex = {
-  labs: labs.map((l) => ({ id: l.id, name: l.name, icon: l.icon, color: l.color, status: l.status })),
+  categories: categories.map((l) => ({ id: l.id, name: l.name, icon: l.icon, color: l.color, status: l.status })),
   tools: sortedTools.map((t) => ({
     id: t.id,
     name: t.name,
@@ -184,4 +184,4 @@ export const searchIndex = {
 };
 
 /** Every icon name referenced by the registry — used to build the inline SVG sprite. */
-export const registryIcons = [...new Set([...labs.map((l) => l.icon), ...tools.map((t) => t.icon)])];
+export const registryIcons = [...new Set([...categories.map((l) => l.icon), ...tools.map((t) => t.icon)])];

@@ -1,0 +1,13 @@
+---
+import CategoryCard from './CategoryCard.astro';
+import SectionHeading from './SectionHeading.astro';
+import { categories, totals } from '../data/registry';
+---
+<section id="categories" class="scroll-mt-20 py-20 md:py-28" aria-labelledby="categories-title">
+  <div class="container-x">
+    <SectionHeading id="categories-title" eyebrow="Categories" title={`${totals.categories} toolkits. One stack.`} lead={`AI Tools, PDF Tools, Image Tools and more — each toolkit is an independent app on its own subdomain, with its own repository and release cycle. ${totals.activeCategories > 0 ? `${totals.activeCategories} live today.` : 'The first toolkits are in development now.'}`} />
+    <ul class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {categories.map((cat, i) => <CategoryCard cat={cat} index={i} />)}
+    </ul>
+  </div>
+</section>

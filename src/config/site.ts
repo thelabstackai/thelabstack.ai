@@ -1,13 +1,13 @@
 /** Site-wide configuration. Every outbound link on the portal is defined here or in the registry. */
 const ORG = 'thelabstackai';
-const REPO = `${ORG}/thelabstack.ai.github.io`;
+const REPO = `${ORG}/thelabstack.ai`;
 
 export const site = {
   name: 'TheLabStack.ai',
   shortName: 'TheLabStack',
   url: 'https://thelabstack.ai',
   tagline: 'Build. Experiment. Share.',
-  positioning: 'Your Digital Engineering Lab.',
+  positioning: 'Your Digital Engineering Toolkit.',
   description:
     'AI experiments, developer utilities and open-source tools. One ecosystem. Built by developers, for everyone.',
   ogImage: '/images/og.png',

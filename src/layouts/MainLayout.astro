@@ -45,11 +45,14 @@ const ld = [ldBase, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
-    <meta name="theme-color" content="#090D14" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#060506" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#FCF8F8" media="(prefers-color-scheme: light)" />
     <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={groteskUrl} as="font" type="font/woff2" crossorigin />
-    <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
+    <link rel="icon" href={withBase('/favicon.ico')} sizes="48x48" />
+    <link rel="icon" href={withBase('/favicon-32.png')} type="image/png" sizes="32x32" />
+    <link rel="icon" href={withBase('/icon-192.png')} type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href={withBase('/apple-touch-icon.png')} />
     <link rel="sitemap" href={withBase('/sitemap-index.xml')} />
 
     <meta property="og:type" content="website" />
@@ -70,6 +73,7 @@ const ld = [ldBase, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [
 
     <!-- Theme: applied before paint to avoid a flash. Dark is the default; a saved choice wins. -->
     <script is:inline>
+      document.documentElement.classList.add('js');
       try {
         const t = localStorage.getItem('theme');
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
@@ -86,6 +90,17 @@ const ld = [ldBase, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [
     <Footer />
     <SearchCommand />
     <script>
+      // Scroll reveal: fade sections in as they enter the viewport.
+      const revealables = document.querySelectorAll<HTMLElement>('[data-reveal]');
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); }
+        }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+        revealables.forEach((el) => io.observe(el));
+      } else {
+        revealables.forEach((el) => el.classList.add('is-visible'));
+      }
+
       // Pointer spotlight for interactive cards (pure decoration, skipped on touch / reduced motion).
       if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
         document.addEventListener('pointermove', (e) => {

@@ -1,0 +1,184 @@
+---
+/**
+ * Hero infographic: data streams flow into a glowing "AI" chip (a neural mesh), which routes
+ * out to the first five tool categories. Every label and count comes from the registry.
+ *
+ * Geometry uses one coordinate space (560 × 460) shared by the SVG and the HTML overlay,
+ * so the connectors land on the cards at any width. Below `sm` it collapses to a simple stack.
+ */
+import Icon from './Icon.astro';
+import { categories, categoryStats } from '../data/registry';
+import { withBase } from '../lib/url';
+
+const W = 560, H = 460;
+const CHIP = { x: 70, y: 135, w: 180, h: 190 };
+const CARD_X = 300;
+const shown = categories.slice(0, 5);
+const rowH = H / shown.length;
+const cardY = shown.map((_, i) => rowH * i + rowH / 2);
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
+
+// Deterministic pseudo-random so the build is reproducible.
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+// Input streams: curves from the left edge converging on the chip's left side.
+const cy = CHIP.y + CHIP.h / 2;
+const streams = Array.from({ length: 16 }, (_, i) => {
+  const y0 = 30 + (i / 15) * (H - 60) + (rnd() - 0.5) * 18;
+  const y1 = cy - 50 + (i / 15) * 100;
+  return { d: `M0 ${y0.toFixed(1)} C 40 ${y0.toFixed(1)}, 40 ${y1.toFixed(1)}, ${CHIP.x} ${y1.toFixed(1)}`, dur: 1.6 + rnd() * 2.2, delay: -rnd() * 3, bright: rnd() > 0.55 };
+});
+
+// Output connectors: out of the chip's right side, then a rounded elbow to each card.
+const outX = CHIP.x + CHIP.w;
+const connectors = cardY.map((y) => {
+  const midX = outX + 22;
+  return `M${outX} ${cy} H${midX} C ${midX + 14} ${cy}, ${midX} ${y}, ${midX + 16} ${y} H${CARD_X}`;
+});
+
+// Neural mesh inside the chip: nodes in a brain-like ellipse, linked to their nearest neighbours.
+const nodes: { x: number; y: number }[] = [];
+while (nodes.length < 34) {
+  const x = rnd() * 2 - 1, y = rnd() * 2 - 1;
+  if (x * x + y * y * 1.25 > 1) continue;
+  nodes.push({ x: CHIP.x + CHIP.w / 2 + x * 68, y: CHIP.y + CHIP.h / 2 - 6 + y * 66 });
+}
+const links: [number, number][] = [];
+nodes.forEach((a, i) => {
+  nodes
+    .map((b, j) => ({ j, d: Math.hypot(a.x - b.x, a.y - b.y) }))
+    .filter((o) => o.j > i)
+    .sort((p, q) => p.d - q.d)
+    .slice(0, 3)
+    .forEach((o) => links.push([i, o.j]));
+});
+---
+<figure class="ai-pipeline relative" aria-label={`Infographic: TheLabStack routes your task to ${shown.map((c) => c.name).join(', ')} and more.`}>
+  <!-- Desktop / tablet: full infographic -->
+  <div class="relative hidden sm:block" style={`aspect-ratio: ${W} / ${H}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} class="absolute inset-0 size-full overflow-visible" aria-hidden="true">
+      <defs>
+        <linearGradient id="stream-grad" x1="0" x2="1">
+          <stop offset="0" stop-color="var(--accent)" stop-opacity="0" />
+          <stop offset="0.6" stop-color="var(--accent)" stop-opacity="0.7" />
+          <stop offset="1" stop-color="#fff" stop-opacity="0.95" />
+        </linearGradient>
+        <filter id="soft-glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="3" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+      </defs>
+
+      <!-- Input streams -->
+      <g fill="none" stroke-linecap="round">
+        {streams.map((s) => <path d={s.d} stroke="url(#stream-grad)" stroke-width="0.8" opacity="0.35" />)}
+        {streams.map((s) => (
+          <path d={s.d} class="stream" stroke={s.bright ? '#fff' : 'var(--accent)'} stroke-width={s.bright ? 1.6 : 1.2}
+            stroke-dasharray="2 22" style={`animation-duration:${s.dur.toFixed(2)}s;animation-delay:${s.delay.toFixed(2)}s`} filter="url(#soft-glow)" />
+        ))}
+      </g>
+
+      <!-- Output connectors + travelling pulses -->
+      <g fill="none">
+        {connectors.map((d, i) => (
+          <>
+            <path id={`conn-${i}`} d={d} stroke="color-mix(in srgb, var(--accent) 55%, transparent)" stroke-width="1.2" />
+            <circle r="3" fill="#fff" filter="url(#soft-glow)">
+              <animateMotion dur="2.4s" begin={`${i * 0.35}s`} repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                <mpath href={`#conn-${i}`} />
+              </animateMotion>
+            </circle>
+            <circle cx={CARD_X} cy={cardY[i]} r="3.5" fill="var(--accent)" filter="url(#soft-glow)" />
+          </>
+        ))}
+        <circle cx={outX} cy={cy} r="4" fill="var(--accent)" filter="url(#soft-glow)" />
+      </g>
+
+      <!-- Chip -->
+      <g>
+        <rect x={CHIP.x - 10} y={CHIP.y - 10} width={CHIP.w + 20} height={CHIP.h + 20} rx="26" fill="none" stroke="var(--accent)" stroke-opacity="0.25" class="chip-halo" />
+        <rect x={CHIP.x} y={CHIP.y} width={CHIP.w} height={CHIP.h} rx="20" fill="#16070a" stroke="var(--accent)" stroke-width="1.5" filter="url(#soft-glow)" />
+        <!-- Chip pins -->
+        {[0, 1, 2, 3, 4].map((k) => (
+          <>
+            <rect x={CHIP.x + 30 + k * 30} y={CHIP.y - 8} width="10" height="5" rx="1.5" fill="var(--accent)" opacity="0.7" />
+            <rect x={CHIP.x + 30 + k * 30} y={CHIP.y + CHIP.h + 3} width="10" height="5" rx="1.5" fill="var(--accent)" opacity="0.7" />
+          </>
+        ))}
+        <!-- Neural mesh -->
+        <g stroke="var(--accent)" stroke-width="0.6" opacity="0.55">
+          {links.map(([a, b]) => <line x1={nodes[a].x} y1={nodes[a].y} x2={nodes[b].x} y2={nodes[b].y} />)}
+        </g>
+        <g>
+          {nodes.map((n, i) => (
+            <circle cx={n.x} cy={n.y} r={i % 5 === 0 ? 2.4 : 1.6} fill={i % 3 === 0 ? '#fff' : 'var(--accent)'} class="node" style={`animation-delay:${(-(i * 0.37) % 3).toFixed(2)}s`} />
+          ))}
+        </g>
+        <text x={CHIP.x + CHIP.w / 2} y={CHIP.y + CHIP.h / 2 + 4} text-anchor="middle" dominant-baseline="middle" class="chip-text">AI</text>
+        <text x={CHIP.x + CHIP.w / 2} y={CHIP.y + CHIP.h - 18} text-anchor="middle" class="chip-caption">THELABSTACK CORE</text>
+      </g>
+    </svg>
+
+    <!-- Category cards (HTML so they are real, focusable links) -->
+    <ul class="absolute inset-y-0 right-0" style={`left: ${pct(CARD_X, W)}`}>
+      {shown.map((c, i) => {
+        const { total } = categoryStats(c.id);
+        return (
+          <li class="absolute left-0 right-0 -translate-y-1/2" style={`top: ${pct(cardY[i], H)}`}>
+            <a href={withBase(`/tools/${c.id}/`)} data-color={c.color} class="pipe-card group" style={`animation-delay:${i * 0.4}s`}>
+              <span class="pipe-icon"><Icon name={c.icon} class="size-5" /></span>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-sm font-medium text-fg">{c.name}</span>
+                <span class="mt-1.5 block h-1 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--accent)_14%,transparent)]">
+                  <span class="pipe-bar block h-full rounded-full" style={`--w:${Math.min(100, 30 + total * 9)}%;animation-delay:${0.6 + i * 0.15}s`}></span>
+                </span>
+                <span class="mt-1 block font-mono text-[0.625rem] text-fg-3">{total} tools · {c.tagline ?? ''}</span>
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+
+  <!-- Phone: compact stack -->
+  <div class="flex flex-col items-center gap-4 sm:hidden">
+    <div class="glow-ring grid size-28 place-items-center rounded-2xl bg-[#16070a]">
+      <span class="font-display text-4xl font-bold text-white">AI</span>
+    </div>
+    <span class="h-6 w-px bg-accent/60" aria-hidden="true"></span>
+    <ul class="flex w-full flex-col gap-2.5">
+      {shown.map((c) => (
+        <li><a href={withBase(`/tools/${c.id}/`)} data-color={c.color} class="pipe-card"><span class="pipe-icon"><Icon name={c.icon} class="size-5" /></span><span class="text-sm font-medium text-fg">{c.name}</span></a></li>
+      ))}
+    </ul>
+  </div>
+</figure>
+
+<style>
+  .stream { animation: flow linear infinite; }
+  .node { animation: twinkle 3s ease-in-out infinite; }
+  .chip-halo { animation: glow-pulse 3.2s ease-in-out infinite; }
+  .chip-text { font-family: var(--font-display); font-size: 64px; font-weight: 700; fill: #fff; letter-spacing: -0.02em; paint-order: stroke; stroke: #16070a; stroke-width: 6px; }
+  .chip-caption { font-family: var(--font-mono); font-size: 7px; letter-spacing: 0.22em; fill: var(--accent); opacity: 0.8; }
+  :global([data-theme='light']) .chip-text { fill: #fff; }
+
+  .pipe-card {
+    display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.8rem; border-radius: 0.875rem;
+    background: var(--glass), color-mix(in srgb, var(--card) 85%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.02) inset, 0 10px 30px -14px var(--glow);
+    backdrop-filter: blur(8px);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    animation: float-y 6s ease-in-out infinite;
+  }
+  .pipe-card:hover { transform: translateX(4px); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 28px -6px var(--glow); }
+  .pipe-icon {
+    display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex-shrink: 0; border-radius: 0.625rem;
+    color: var(--text); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+  .pipe-bar { width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); animation: bar-fill 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+  @keyframes bar-fill { to { width: var(--w); } }
+  @media (prefers-reduced-motion: reduce) { .pipe-bar { width: var(--w); } }
+</style>

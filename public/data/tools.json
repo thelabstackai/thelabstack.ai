@@ -7,10 +7,10 @@
     "recentLimit": 6,
     "featuredLimit": 6
   },
-  "labs": [
+  "categories": [
     {
       "id": "ai",
-      "name": "AI Lab",
+      "name": "AI Tools",
       "slug": "ai",
       "tagline": "Agents, chat & prompt experiments",
       "description": "AI applications, agents, prompt engineering and model experiments.",
@@ -21,7 +21,7 @@
     },
     {
       "id": "pdf",
-      "name": "PDF Lab",
+      "name": "PDF Tools",
       "slug": "pdf",
       "tagline": "Document utilities",
       "description": "Compress, merge, split, convert and protect PDF documents.",
@@ -32,7 +32,7 @@
     },
     {
       "id": "image",
-      "name": "Image Lab",
+      "name": "Image Tools",
       "slug": "image",
       "tagline": "Pixels, formats & sizes",
       "description": "Compress, resize, convert, crop and clean up images.",
@@ -43,7 +43,7 @@
     },
     {
       "id": "dev",
-      "name": "Developer Lab",
+      "name": "Developer Tools",
       "slug": "dev",
       "tagline": "Everyday coding utilities",
       "description": "Formatters, validators, encoders, regex and other daily developer utilities.",
@@ -54,7 +54,7 @@
     },
     {
       "id": "data",
-      "name": "Data Lab",
+      "name": "Data Tools",
       "slug": "data",
       "tagline": "SQL, CSV & conversions",
       "description": "SQL formatting, CSV and JSON conversion, and data engineering helpers.",
@@ -65,7 +65,7 @@
     },
     {
       "id": "ops",
-      "name": "DevOps Lab",
+      "name": "DevOps Tools",
       "slug": "ops",
       "tagline": "Containers, CI/CD & Linux",
       "description": "Docker, Kubernetes, Linux, cron and CI/CD configuration utilities.",
@@ -76,7 +76,7 @@
     },
     {
       "id": "cloud",
-      "name": "Cloud Lab",
+      "name": "Cloud Tools",
       "slug": "cloud",
       "tagline": "Calculators & architecture",
       "description": "Cloud cost calculators, networking helpers and architecture tools.",
@@ -87,7 +87,7 @@
     },
     {
       "id": "security",
-      "name": "Security Lab",
+      "name": "Security Tools",
       "slug": "security",
       "tagline": "Hashing & diagnostics",
       "description": "Hashing, encoding, certificate inspection and security diagnostics.",
@@ -98,7 +98,7 @@
     },
     {
       "id": "audio",
-      "name": "Audio Lab",
+      "name": "Audio Tools",
       "slug": "audio",
       "tagline": "Convert & transcribe",
       "description": "Audio format conversion and speech-to-text transcription.",
@@ -109,7 +109,7 @@
     },
     {
       "id": "video",
-      "name": "Video Lab",
+      "name": "Video Tools",
       "slug": "video",
       "tagline": "Compress & convert",
       "description": "Video compression, format conversion and clip utilities.",
@@ -120,7 +120,7 @@
     },
     {
       "id": "automation",
-      "name": "Automation Lab",
+      "name": "Automation Tools",
       "slug": "automation",
       "tagline": "Workflows & webhooks",
       "description": "Workflow builders, webhook testing and AI-assisted automation.",
@@ -131,11 +131,11 @@
     },
     {
       "id": "experimental",
-      "name": "Experimental Lab",
+      "name": "Experimental Tools",
       "slug": "experimental",
       "tagline": "Prototypes & betas",
       "description": "New experiments, prototypes and beta applications — expect rough edges.",
-      "url": "https://labs.thelabstack.ai",
+      "url": "https://experimental.thelabstack.ai",
       "icon": "flask-conical",
       "color": "indigo",
       "status": "planned"
@@ -1049,7 +1049,7 @@
       "name": "Color Palette Lab",
       "description": "Generate and explore color palettes for design projects.",
       "category": "experimental",
-      "url": "https://labs.thelabstack.ai/color-palette-lab",
+      "url": "https://experimental.thelabstack.ai/color-palette-lab",
       "tags": [
         "color",
         "palette",
@@ -1065,7 +1065,7 @@
       "name": "Markdown Previewer",
       "description": "Render Markdown syntax into formatted HTML in real-time.",
       "category": "experimental",
-      "url": "https://labs.thelabstack.ai/markdown-previewer",
+      "url": "https://experimental.thelabstack.ai/markdown-previewer",
       "tags": [
         "markdown",
         "preview",

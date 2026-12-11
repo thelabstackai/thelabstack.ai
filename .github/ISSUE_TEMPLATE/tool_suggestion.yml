@@ -1,5 +1,5 @@
 name: Tool suggestion
-description: Suggest a new tool or Lab for the ecosystem.
+description: Suggest a new tool or tool category for the ecosystem.
 title: "[Tool suggestion]: "
 labels: [tool-request]
 body:
@@ -18,10 +18,10 @@ body:
     validations:
       required: true
   - type: dropdown
-    id: lab
+    id: category
     attributes:
-      label: Which Lab does it belong in?
-      options: [AI Lab, PDF Lab, Image Lab, Developer Lab, Data Lab, DevOps Lab, Cloud Lab, Security Lab, Audio Lab, Video Lab, Automation Lab, Experimental Lab, Not sure / new Lab]
+      label: Which category does it belong in?
+      options: [AI Tools, PDF Tools, Image Tools, Developer Tools, Data Tools, DevOps Tools, Cloud Tools, Security Tools, Audio Tools, Video Tools, Automation Tools, Experimental Tools, Not sure / new category]
   - type: dropdown
     id: privacy
     attributes:

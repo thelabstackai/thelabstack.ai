@@ -7,16 +7,16 @@ import { withBase } from '../lib/url';
 {featuredTools.length > 0 && (
 <section id="featured" class="scroll-mt-20 border-y border-line bg-bg-2/60 py-20 md:py-28" aria-labelledby="featured-title">
   <div class="container-x">
-    <SectionHeading id="featured-title" eyebrow="Featured" title="Hand-picked from the lab." lead="The tools we're prioritising first — chosen by the maintainers, straight from the registry." />
+    <SectionHeading id="featured-title" eyebrow="Featured" title="Hand-picked for you." lead="The tools we're prioritising first — chosen by the maintainers, straight from the registry." />
     <ul class="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {featuredTools.map((t, i) => (
         <li class="list-none">
-          <article data-color={t.lab.color} class:list={['card group flex h-full flex-col overflow-hidden', t.available && 'card-interactive']}>
+          <article data-color={t.cat.color} class:list={['card group flex h-full flex-col overflow-hidden', t.available && 'card-interactive']}>
             <div class="relative aspect-[16/9] overflow-hidden border-b border-line bg-bg">
               {t.preview ? (
                 <img src={withBase(t.preview)} alt={`Screenshot of ${t.name}`} loading="lazy" decoding="async" width="640" height="360" class="size-full object-cover" />
               ) : (
-                /* Generated preview: icon + abstract window, tinted with the lab colour. Not a fake screenshot. */
+                /* Generated preview: icon + abstract window, tinted with the category colour. Not a fake screenshot. */
                 <div aria-hidden="true" class="absolute inset-0">
                   <div class="absolute inset-0" style="background: radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, var(--lab) 22%, transparent), transparent 60%), linear-gradient(180deg, var(--bg-2), var(--bg));"></div>
                   <div class="bg-grid absolute inset-0 opacity-70 [mask-image:none]"></div>
@@ -37,7 +37,7 @@ import { withBase } from '../lib/url';
             </div>
             <div class="flex flex-1 flex-col p-5">
               <div class="flex items-center gap-2 text-xs">
-                <span class="font-medium text-lab">{t.lab.name}</span>
+                <span class="font-medium text-lab">{t.cat.name}</span>
                 {t.status === 'beta' && <span class="badge badge-beta">Beta</span>}
                 {!t.available && <span class="badge badge-soon">Coming soon</span>}
               </div>
@@ -47,7 +47,7 @@ import { withBase } from '../lib/url';
                 {t.available ? (
                   <a href={t.url} rel="noopener" class="btn btn-primary btn-sm after:absolute after:inset-0 after:content-['']">Open Tool <Icon name="arrow-up-right" class="size-4" /></a>
                 ) : (
-                  <a href={withBase(`/labs/${t.category}/`)} class="btn btn-ghost btn-sm">View {t.lab.name} <Icon name="arrow-right" class="size-4" /></a>
+                  <a href={withBase(`/tools/${t.category}/`)} class="btn btn-ghost btn-sm">View {t.cat.name} <Icon name="arrow-right" class="size-4" /></a>
                 )}
               </div>
             </div>

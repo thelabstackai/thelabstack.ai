@@ -1,16 +1,16 @@
 # Contributing to TheLabStack.ai
 
-Welcome to TheLabStack.ai, the discovery portal for an open-source ecosystem of "Labs." Our mission is to help you Build, Experiment, and Share. We appreciate your interest in improving our digital engineering lab.
+Welcome to TheLabStack.ai, the discovery portal for an open-source ecosystem of tools: AI Tools, PDF Tools, Image Tools and more. Our mission is to help you Build, Experiment, and Share. We appreciate your interest in improving our digital engineering toolkit.
 
 ## Ways to Contribute
 
 There are several ways you can help us grow:
 
 *   **Report a Bug:** Found an issue? Open a bug report issue.
-*   **Suggest a Tool:** Have an idea for a new Lab or tool? Submit a tool suggestion.
+*   **Suggest a Tool:** Have an idea for a new tool or tool category? Submit a tool suggestion.
 *   **Improve Documentation:** Fix typos, clarify instructions, or enhance existing docs.
 *   **Register or Update a Tool:** Add new entries or update metadata in the registry.
-*   **Build a Lab:** Contribute to the independent applications that make up the ecosystem.
+*   **Build a tool:** Contribute to the independent applications that make up the ecosystem.
 
 ## Development Setup
 

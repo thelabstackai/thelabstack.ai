@@ -2,7 +2,7 @@
 interface Props { eyebrow?: string; title: string; lead?: string; id?: string; align?: 'left' | 'center' }
 const { eyebrow, title, lead, id, align = 'left' } = Astro.props;
 ---
-<div class:list={['flex flex-col gap-3', align === 'center' && 'items-center text-center']}>
+<div data-reveal class:list={['flex flex-col gap-3', align === 'center' && 'items-center text-center']}>
   {eyebrow && <span class="eyebrow"><span class="size-1.5 rounded-full bg-accent" aria-hidden="true"></span>{eyebrow}</span>}
   <h2 id={id} class="section-title">{title}</h2>
   {lead && <p class="section-lead">{lead}</p>}

@@ -1,23 +1,25 @@
 ---
 /**
- * TheLabStack mark: a lab flask whose contents are a stack of layers (green / blue / violet) —
- * experimentation + the stack. Works at favicon size.
+ * TheLabStack brand logo: the flask-on-a-stack mark plus the "thelabstack.ai" wordmark.
+ * Raster assets live in /public/images/brand. The wordmark's white parts are recoloured to
+ * dark ink in the *-light variants, and CSS picks the right one for the active theme.
  */
+import { withBase } from '../lib/url';
+
 interface Props { size?: number; class?: string; withText?: boolean }
-const { size = 32, class: cls = '', withText = true } = Astro.props;
+const { size = 40, class: cls = '', withText = true } = Astro.props;
+
+// Source images are 160px tall; widths keep the original aspect ratio.
+const file = withText ? 'logo' : 'logo-mark';
+const width = Math.round(size * (withText ? 506 / 160 : 108 / 160));
 ---
-<span class:list={['inline-flex items-center gap-2.5', cls]}>
-  <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" class="shrink-0">
-    <rect x="0.5" y="0.5" width="31" height="31" rx="8.5" fill="var(--bg-2)" stroke="var(--border)" />
-    <path d="M13 4.5h6M14 4.5v7.2L7.2 23.6A2.6 2.6 0 0 0 9.5 27.5h13a2.6 2.6 0 0 0 2.3-3.9L18 11.7V4.5"
-      fill="none" stroke="var(--text)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-    <rect x="12.7" y="15.6" width="6.6" height="2" rx="1" fill="var(--c-violet)" />
-    <rect x="10.8" y="19" width="10.4" height="2" rx="1" fill="var(--c-blue)" />
-    <rect x="9" y="22.4" width="14" height="2.2" rx="1.1" fill="var(--c-green)" />
-  </svg>
-  {withText && (
-    <span class="font-display text-[1.05rem] font-semibold tracking-tight text-fg">
-      TheLabStack<span class="text-accent">.ai</span>
-    </span>
-  )}
+<span class:list={['inline-flex items-center', cls]}>
+  <img src={withBase(`/images/brand/${file}.png`)} alt="TheLabStack.ai" width={width} height={size} class="logo-dark shrink-0" decoding="async" />
+  <img src={withBase(`/images/brand/${file}-light.png`)} alt="TheLabStack.ai" width={width} height={size} class="logo-light shrink-0" decoding="async" />
 </span>
+
+<style>
+  .logo-light { display: none; }
+  :global([data-theme='light']) .logo-dark { display: none; }
+  :global([data-theme='light']) .logo-light { display: block; }
+</style>

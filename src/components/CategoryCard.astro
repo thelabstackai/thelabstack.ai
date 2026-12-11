@@ -1,0 +1,47 @@
+---
+import Icon from './Icon.astro';
+import { categoryStats, toolsByCategory, categoryHost, type Category } from '../data/registry';
+import { withBase } from '../lib/url';
+
+interface Props { cat: Category; index?: number }
+const { cat, index = 0 } = Astro.props;
+const { total, available } = categoryStats(cat.id);
+const preview = toolsByCategory(cat.id).slice(0, 5);
+const more = total - preview.length;
+const live = cat.status !== 'planned' && cat.url;
+---
+<li class="list-none" data-reveal style={`--d:${(index % 4) * 80}ms`}>
+  <article data-color={cat.color} class="card card-interactive group relative flex h-full flex-col overflow-hidden p-5">
+    <div aria-hidden="true" class="pointer-events-none absolute -right-10 -top-10 size-36 rounded-full opacity-40 blur-3xl transition-opacity group-hover:opacity-70" style="background: color-mix(in srgb, var(--lab) 22%, transparent)"></div>
+    <div class="relative flex items-start justify-between gap-3">
+      <span class="lab-chip size-11"><Icon name={cat.icon} class="size-[22px]" /></span>
+      {cat.status === 'planned'
+        ? <span class="badge badge-soon">Planned</span>
+        : <span class:list={['badge', cat.status === 'beta' ? 'badge-beta' : 'badge-live']}>{cat.status === 'beta' ? 'Beta' : 'Live'}</span>}
+    </div>
+    <h3 class="relative mt-4 font-display text-lg font-semibold text-fg">
+      <a href={withBase(`/tools/${cat.id}/`)} class="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">{cat.name}</a>
+    </h3>
+    <p class="relative mt-1 text-sm leading-relaxed text-fg-2">{cat.description}</p>
+
+    {preview.length > 0 && (
+      <ul class="relative mt-4 flex items-center gap-1.5" aria-label={`Tools in ${cat.name}`}>
+        {preview.map((t) => (
+          <li class="grid size-8 place-items-center rounded-lg border border-line bg-bg-2 text-fg-2 transition-colors group-hover:text-lab" title={t.name}>
+            <Icon name={t.icon} class="size-4" /><span class="sr-only">{t.name}</span>
+          </li>
+        ))}
+        {more > 0 && <li class="grid h-8 place-items-center rounded-lg px-2 font-mono text-xs text-fg-3">+{more}</li>}
+      </ul>
+    )}
+
+    <div class="mt-auto pt-5"><div class="relative flex items-center justify-between gap-3 border-t border-line pt-4">
+      <span class="whitespace-nowrap font-mono text-xs text-fg-2">
+        {total} {total === 1 ? 'tool' : 'tools'}{available > 0 && <span class="text-fg-3"> · {available} live</span>}
+      </span>
+      {live
+        ? <a href={cat.url} rel="noopener" class="relative z-10 inline-flex min-w-0 items-center gap-1 truncate font-mono text-[0.6875rem] text-lab hover:underline">{categoryHost(cat)}<Icon name="arrow-up-right" class="size-3.5" /></a>
+        : <span class="min-w-0 truncate font-mono text-[0.6875rem] text-fg-3" title="Subdomain reserved — not deployed yet">{categoryHost(cat)}</span>}
+    </div></div>
+  </article>
+</li>

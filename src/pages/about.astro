@@ -7,7 +7,7 @@ import { withBase } from '../lib/url';
 
 const steps = [
   { n: '01', title: 'Build', text: 'Start from a real problem we hit while engineering, and turn it into a focused tool.' },
-  { n: '02', title: 'Experiment', text: 'Ship it in its Lab, often as a beta, and learn from how it’s actually used.' },
+  { n: '02', title: 'Experiment', text: 'Ship it in its toolkit, often as a beta, and learn from how it’s actually used.' },
   { n: '03', title: 'Share', text: 'Publish the source, document it, and invite the community to improve it.' },
 ];
 ---
@@ -20,13 +20,13 @@ const steps = [
       <div class="mt-8 space-y-5 text-lg leading-relaxed text-fg-2">
         <p>TheLabStack is an independent engineering playground built around a simple idea: useful tools should be accessible to everyone.</p>
         <p>From AI experiments and document utilities to developer productivity and infrastructure automation, our goal is to build practical software, share it openly and continuously improve it.</p>
-        <p>The project is organised into <span class="text-fg">{totals.labs} Labs</span> — independent applications, each with its own repository, release cycle and subdomain. This site is the index that ties them together.</p>
+        <p>The project is organised into <span class="text-fg">{totals.categories} toolkits</span> (AI Tools, PDF Tools, Image Tools and more) — independent applications, each with its own repository, release cycle and subdomain. This site is the index that ties them together.</p>
       </div>
     </div>
   </section>
 
   <section class="container-x py-16 md:py-24" aria-labelledby="how">
-    <h2 id="how" class="section-title">How the lab works</h2>
+    <h2 id="how" class="section-title">How it works</h2>
     <ol class="mt-10 grid gap-4 md:grid-cols-3">
       {steps.map((s) => (
         <li class="card p-6">
@@ -42,7 +42,7 @@ const steps = [
     <div class="container-x grid gap-10 lg:grid-cols-2">
       <div>
         <h2 id="commit" class="section-title">What we commit to</h2>
-        <p class="section-lead mt-4">Simple rules we hold every Lab to.</p>
+        <p class="section-lead mt-4">Simple rules we hold every tool to.</p>
       </div>
       <ul class="space-y-4">
         {[

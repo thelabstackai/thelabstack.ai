@@ -38,4 +38,5 @@ export const UI_ICONS = [
   'command', 'layers', 'git-pull-request', 'bug', 'lightbulb', 'external-link', 'chevron-right', 'box',
   'shield-check', 'hard-drive', 'server', 'book-open-text', 'mail', 'clock', 'sparkles', 'code-xml',
   'heart', 'git-fork', 'star', 'arrow-down', 'filter', 'circle-dashed', 'flask-conical', 'scale',
+  'cpu', 'mouse-pointer-click', 'circle-check', 'eye-off', 'zap',
 ];

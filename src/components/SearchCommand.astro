@@ -70,17 +70,17 @@ const payload = {
 </style>
 
 <script>
-  type LabEntry = { id: string; name: string; icon: string; color: string; status: string };
+  type CategoryEntry = { id: string; name: string; icon: string; color: string; status: string };
   type ToolEntry = { id: string; name: string; description: string; category: string; tags: string[]; icon: string; status: string; url?: string };
-  type Data = { labs: LabEntry[]; tools: ToolEntry[]; featured: string[]; base: string; suggestUrl: string };
+  type Data = { categories: CategoryEntry[]; tools: ToolEntry[]; featured: string[]; base: string; suggestUrl: string };
   type Item =
-    | { kind: 'tool'; tool: ToolEntry; lab: LabEntry; score: number }
-    | { kind: 'lab'; lab: LabEntry; count: number };
+    | { kind: 'tool'; tool: ToolEntry; cat: CategoryEntry; score: number }
+    | { kind: 'category'; cat: CategoryEntry; count: number };
 
   const data: Data = JSON.parse(document.getElementById('search-data')!.textContent!);
-  const labsById = new Map(data.labs.map((l) => [l.id, l]));
-  const labCount = new Map<string, number>();
-  data.tools.forEach((t) => labCount.set(t.category, (labCount.get(t.category) ?? 0) + 1));
+  const categoriesById = new Map(data.categories.map((l) => [l.id, l]));
+  const categoryCount = new Map<string, number>();
+  data.tools.forEach((t) => categoryCount.set(t.category, (categoryCount.get(t.category) ?? 0) + 1));
 
   const dialog = document.getElementById('search-dialog') as HTMLDialogElement;
   const input = document.getElementById('search-input') as HTMLInputElement;
@@ -96,14 +96,14 @@ const payload = {
   const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
   // Pre-normalise once.
   const prepared = data.tools.map((t) => {
-    const lab = labsById.get(t.category)!;
+    const cat = categoriesById.get(t.category)!;
     return {
       t,
-      lab,
+      cat,
       name: norm(t.name),
       words: norm(t.name).split(/[^a-z0-9]+/),
       tags: t.tags.map(norm),
-      labText: norm(`${lab.name} ${t.category}`),
+      categoryText: norm(`${cat.name} ${t.category}`),
       desc: norm(t.description),
     };
   });
@@ -118,7 +118,7 @@ const payload = {
     if (p.words.some((w) => w.startsWith(tok))) return 30;
     if (p.name.includes(tok)) return 20;
     if (p.tags.some((g) => g.startsWith(tok))) return 15;
-    if (p.labText.includes(tok)) return 10;
+    if (p.categoryText.includes(tok)) return 10;
     if (p.tags.some((g) => g.includes(tok))) return 8;
     if (p.desc.includes(tok)) return 5;
     if (tok.length > 2 && isSubsequence(tok, p.name.replace(/\s/g, ''))) return 2;
@@ -131,9 +131,9 @@ const payload = {
       const featured = data.featured
         .map((id) => prepared.find((p) => p.t.id === id))
         .filter(Boolean)
-        .map((p) => ({ kind: 'tool' as const, tool: p!.t, lab: p!.lab, score: 0 }));
-      const labs = data.labs.map((lab) => ({ kind: 'lab' as const, lab, count: labCount.get(lab.id) ?? 0 }));
-      return [...featured, ...labs];
+        .map((p) => ({ kind: 'tool' as const, tool: p!.t, cat: p!.cat, score: 0 }));
+      const categories = data.categories.map((cat) => ({ kind: 'category' as const, cat, count: categoryCount.get(cat.id) ?? 0 }));
+      return [...featured, ...categories];
     }
     const tokens = nq.split(/\s+/).filter(Boolean);
     const tools: Item[] = [];
@@ -148,13 +148,13 @@ const payload = {
       if (p.name === nq) score += 100;
       else if (p.name.startsWith(nq)) score += 50;
       if (p.t.url) score += 3;
-      tools.push({ kind: 'tool', tool: p.t, lab: p.lab, score });
+      tools.push({ kind: 'tool', tool: p.t, cat: p.cat, score });
     }
     tools.sort((a, b) => (b as any).score - (a as any).score || (a as any).tool.name.localeCompare((b as any).tool.name));
-    const labs: Item[] = data.labs
+    const categories: Item[] = data.categories
       .filter((l) => norm(l.name).includes(nq) || l.id === nq)
-      .map((lab) => ({ kind: 'lab', lab, count: labCount.get(lab.id) ?? 0 }));
-    return [...tools.slice(0, 50), ...labs];
+      .map((cat) => ({ kind: 'category', cat, count: categoryCount.get(cat.id) ?? 0 }));
+    return [...tools.slice(0, 50), ...categories];
   }
 
   const svgIcon = (name: string, cls: string) => {
@@ -187,8 +187,8 @@ const payload = {
   };
 
   function hrefFor(item: Item) {
-    if (item.kind === 'lab') return `${data.base}/labs/${item.lab.id}/`;
-    return item.tool.url ?? `${data.base}/labs/${item.tool.category}/#tool-${item.tool.id}`;
+    if (item.kind === 'category') return `${data.base}/tools/${item.cat.id}/`;
+    return item.tool.url ?? `${data.base}/tools/${item.tool.category}/#tool-${item.tool.id}`;
   }
 
   function render() {
@@ -204,11 +204,11 @@ const payload = {
       suggest.href = `${data.suggestUrl}&title=${encodeURIComponent(`[Tool suggestion]: ${q.trim()}`)}`;
     }
     const toolHits = items.filter((i) => i.kind === 'tool').length;
-    count.textContent = q.trim() ? `${toolHits} tool${toolHits === 1 ? '' : 's'}` : `${data.tools.length} tools · ${data.labs.length} labs`;
+    count.textContent = q.trim() ? `${toolHits} tool${toolHits === 1 ? '' : 's'}` : `${data.tools.length} tools · ${data.categories.length} categories`;
 
     let lastGroup = '';
     items.forEach((item, idx) => {
-      const group = !q.trim() ? (item.kind === 'tool' ? 'Featured' : 'Labs') : item.kind === 'tool' ? 'Tools' : 'Labs';
+      const group = !q.trim() ? (item.kind === 'tool' ? 'Featured' : 'Categories') : item.kind === 'tool' ? 'Tools' : 'Categories';
       if (group !== lastGroup) {
         const h = el('li', 'px-3 pb-1.5 pt-3 font-mono text-[0.6875rem] uppercase tracking-wider text-fg-3', group);
         h.setAttribute('role', 'presentation');
@@ -220,7 +220,7 @@ const payload = {
       li.setAttribute('role', 'option');
       li.dataset.idx = String(idx);
       const chip = el('span', 'lab-chip size-9 shrink-0');
-      chip.dataset.color = item.lab.color;
+      chip.dataset.color = item.cat.color;
       const body = el('span', 'min-w-0 flex-1');
       const title = el('span', 'block truncate text-[0.9375rem] font-medium text-fg');
       const meta = el('span', 'block truncate text-[0.8125rem] text-fg-2');
@@ -230,14 +230,14 @@ const payload = {
         chip.append(svgIcon(item.tool.icon, 'size-[18px]'));
         title.append(highlight(item.tool.name, q));
         meta.textContent = item.tool.description;
-        right.append(el('span', 'hidden font-mono text-[0.6875rem] text-fg-3 sm:inline', item.lab.name));
+        right.append(el('span', 'hidden font-mono text-[0.6875rem] text-fg-3 sm:inline', item.cat.name));
         const st = item.tool.status;
         if (!item.tool.url) right.append(el('span', st === 'disabled' ? 'badge badge-off' : 'badge badge-soon', st === 'disabled' ? 'Unavailable' : 'Soon'));
         else if (st === 'beta') right.append(el('span', 'badge badge-beta', 'Beta'));
         else right.append(svgIcon('arrow-up-right', 'size-4 text-fg-3'));
       } else {
-        chip.append(svgIcon(item.lab.icon, 'size-[18px]'));
-        title.textContent = item.lab.name;
+        chip.append(svgIcon(item.cat.icon, 'size-[18px]'));
+        title.textContent = item.cat.name;
         meta.textContent = `${item.count} tool${item.count === 1 ? '' : 's'} in the registry`;
         right.append(svgIcon('arrow-right', 'size-4 text-fg-3'));
       }

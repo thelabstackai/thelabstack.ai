@@ -12,9 +12,9 @@ const fmt = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year
     <SectionHeading id="recent-title" eyebrow="Changelog" title="Recently added." lead="The newest entries in the registry, newest first. Tools appear here as soon as they're registered — live ones link straight to the app." />
     <ol class="relative border-l border-line pl-0">
       {recentTools.map((t) => (
-        <li data-color={t.lab.color} class="group relative -ml-px border-l border-transparent py-1 pl-6 hover:border-[var(--lab)]">
+        <li data-color={t.cat.color} class="group relative -ml-px border-l border-transparent py-1 pl-6 hover:border-[var(--lab)]">
           <span aria-hidden="true" class="absolute -left-[5px] top-6 size-[9px] rounded-full border-2 border-bg bg-[var(--lab)]"></span>
-          <a href={t.available ? t.url : withBase(`/labs/${t.category}/#tool-${t.id}`)} rel={t.available ? 'noopener' : undefined} class="flex items-center gap-4 rounded-xl p-3 transition-colors hover:bg-card">
+          <a href={t.available ? t.url : withBase(`/tools/${t.category}/#tool-${t.id}`)} rel={t.available ? 'noopener' : undefined} class="flex items-center gap-4 rounded-xl p-3 transition-colors hover:bg-card">
             <span class="lab-chip size-10 shrink-0"><Icon name={t.icon} class="size-5" /></span>
             <span class="min-w-0 flex-1">
               <span class="flex flex-wrap items-center gap-x-2 gap-y-1">

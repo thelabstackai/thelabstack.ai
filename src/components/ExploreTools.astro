@@ -2,11 +2,11 @@
 import ToolCard from './ToolCard.astro';
 import SectionHeading from './SectionHeading.astro';
 import Icon from './Icon.astro';
-import { labs, sortedTools, labStats, totals } from '../data/registry';
+import { categories, sortedTools, categoryStats, totals } from '../data/registry';
 import { site } from '../config/site';
 
 const PAGE = 12;
-const chips = labs.map((l) => ({ ...l, count: labStats(l.id).total })).filter((l) => l.count > 0);
+const chips = categories.map((l) => ({ ...l, count: categoryStats(l.id).total })).filter((l) => l.count > 0);
 ---
 <section id="tools" class="scroll-mt-20 py-20 md:py-28" aria-labelledby="tools-title">
   <div class="container-x">
@@ -15,17 +15,17 @@ const chips = labs.map((l) => ({ ...l, count: labStats(l.id).total })).filter((l
         id="tools-title"
         eyebrow="Explore tools"
         title="Every tool, one index."
-        lead={`${totals.tools} tools across ${totals.labs} labs. Filter by lab, or press / to search everything.`}
+        lead={`${totals.tools} tools across ${totals.categories} categories. Filter by category, or press / to search everything.`}
       />
       <button type="button" data-open-search class="btn btn-ghost btn-sm self-start md:self-auto"><Icon name="search" class="size-4" />Search all tools</button>
     </div>
 
     <div class="relative mt-10">
-      <div role="group" aria-label="Filter tools by lab" class="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0" data-filter-group>
+      <div role="group" aria-label="Filter tools by category" class="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0" data-filter-group>
         <button type="button" class="chip" aria-pressed="true" data-filter="all">All <span class="count">{totals.tools}</span></button>
         {chips.map((l) => (
           <button type="button" class="chip" aria-pressed="false" data-filter={l.id} data-color={l.color}>
-            <Icon name={l.icon} class="size-3.5 text-lab" />{l.name.replace(' Lab', '')} <span class="count">{l.count}</span>
+            <Icon name={l.icon} class="size-3.5 text-lab" />{l.name.replace(' Tools', '')} <span class="count">{l.count}</span>
           </button>
         ))}
       </div>
@@ -73,7 +73,7 @@ const chips = labs.map((l) => ({ ...l, count: labStats(l.id).total })).filter((l
       limit = PAGE;
       apply();
       const url = new URL(location.href);
-      filter === 'all' ? url.searchParams.delete('lab') : url.searchParams.set('lab', filter);
+      filter === 'all' ? url.searchParams.delete('category') : url.searchParams.set('category', filter);
       history.replaceState(null, '', url);
       if (scroll) document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth' });
     };
@@ -86,8 +86,8 @@ const chips = labs.map((l) => ({ ...l, count: labStats(l.id).total })).filter((l
       const visible = cards.filter((c) => !c.hidden);
       visible[firstNew]?.querySelector<HTMLElement>('a,article')?.focus?.();
     });
-    // Deep link: /?lab=pdf#tools
-    const initial = new URLSearchParams(location.search).get('lab');
+    // Deep link: /?category=pdf#tools
+    const initial = new URLSearchParams(location.search).get('category');
     initial ? setFilter(initial) : apply();
   }
 </script>

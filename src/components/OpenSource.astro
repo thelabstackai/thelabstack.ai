@@ -4,10 +4,10 @@ import SectionHeading from './SectionHeading.astro';
 import { site } from '../config/site';
 
 const actions = [
-  { icon: 'github', title: 'GitHub organization', text: 'Browse every Lab repository, follow releases and star what you use.', href: site.github.orgUrl, color: 'green' },
+  { icon: 'github', title: 'GitHub organization', text: 'Browse every tool repository, follow releases and star what you use.', href: site.github.orgUrl, color: 'green' },
   { icon: 'git-pull-request', title: 'Contribute', text: 'Fix a bug, improve a tool or register a new one with a single JSON entry.', href: site.github.contributing, color: 'blue' },
   { icon: 'bug', title: 'Report an issue', text: 'Something broken or confusing? Open an issue and we’ll take a look.', href: site.github.newIssue, color: 'rose' },
-  { icon: 'lightbulb', title: 'Suggest a tool', text: 'Tell us the utility you keep wishing existed. Good ideas become Labs.', href: site.github.suggestTool, color: 'amber' },
+  { icon: 'lightbulb', title: 'Suggest a tool', text: 'Tell us the utility you keep wishing existed. Good ideas become tools.', href: site.github.suggestTool, color: 'amber' },
 ];
 ---
 <section id="open-source" class="scroll-mt-20 relative overflow-hidden border-y border-line bg-bg-2/60 py-20 md:py-28" aria-labelledby="oss-title">
@@ -15,7 +15,7 @@ const actions = [
   <div class="container-x relative">
     <div class="grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
       <div>
-        <SectionHeading id="oss-title" eyebrow="Open source" title="Built in the Lab. Open to Everyone." lead="Every tool starts with an idea. We build, experiment and share useful software with the community." />
+        <SectionHeading id="oss-title" eyebrow="Open source" title="Built in the Open. Free for Everyone." lead="Every tool starts with an idea. We build, experiment and share useful software with the community." />
         <ul class="mt-8 grid gap-3 sm:grid-cols-2">
           {actions.map((a) => (
             <li class="list-none">

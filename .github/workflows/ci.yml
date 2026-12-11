@@ -1,8 +1,8 @@
 name: CI
 
-# Deployment is handled by Cloudflare Pages' Git integration (it builds every push to main
-# and every pull request). This workflow is the quality gate: it type-checks, builds and
-# validates the output so a broken registry or build is caught on the PR itself.
+# Deployment is handled by Vercel's Git integration (production on every push to main,
+# a preview for every pull request). This workflow is the quality gate: it type-checks, builds and validates the output so a broken registry or
+# build is caught on the pull request itself.
 
 on:
   push:
@@ -46,8 +46,8 @@ jobs:
       - name: Validate build output
         run: |
           set -e
-          for f in index.html 404.html _headers robots.txt favicon.svg sitemap-index.xml data/tools.json about/index.html privacy/index.html terms/index.html images/og.png; do
+          for f in index.html 404.html robots.txt favicon.ico apple-touch-icon.png images/brand/logo.png sitemap-index.xml data/tools.json about/index.html privacy/index.html terms/index.html images/og.png; do
             test -s "dist/$f" || { echo "::error::Missing or empty dist/$f"; exit 1; }
           done
           node -e "JSON.parse(require('fs').readFileSync('dist/data/tools.json','utf8'))"
-          echo "Built $(find dist -name '*.html' | wc -l) HTML pages ($(ls -d dist/labs/*/ | wc -l) lab pages)."
+          echo "Built $(find dist -name '*.html' | wc -l) HTML pages ($(ls -d dist/tools/*/ | wc -l) category pages)."

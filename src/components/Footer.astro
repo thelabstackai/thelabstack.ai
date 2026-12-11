@@ -2,18 +2,18 @@
 import Logo from './Logo.astro';
 import Icon from './Icon.astro';
 import { site } from '../config/site';
-import { labs } from '../data/registry';
+import { categories } from '../data/registry';
 import { withBase } from '../lib/url';
 
 const ext = { target: '_blank', rel: 'noopener' };
 const columns = [
   { title: 'Product', links: [
     { label: 'Explore Tools', href: withBase('/#tools') },
-    { label: 'Labs', href: withBase('/#labs') },
+    { label: 'Categories', href: withBase('/#categories') },
     { label: 'Featured', href: withBase('/#featured') },
     { label: 'Recently added', href: withBase('/#recent') },
   ] },
-  { title: 'Labs', links: labs.slice(0, 6).map((l) => ({ label: l.name, href: withBase(`/labs/${l.id}/`) })) },
+  { title: 'Categories', links: categories.slice(0, 6).map((l) => ({ label: l.name, href: withBase(`/tools/${l.id}/`) })) },
   { title: 'Open Source', links: [
     { label: 'GitHub', href: site.github.orgUrl, ext: true },
     { label: 'Documentation', href: site.github.docs, ext: true },

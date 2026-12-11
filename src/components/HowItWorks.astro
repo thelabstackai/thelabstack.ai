@@ -1,0 +1,103 @@
+---
+/**
+ * "How it works" infographic: a four-stage pipeline joined by an animated circuit line,
+ * plus a row of registry-driven stats that count up when scrolled into view.
+ */
+import Icon from './Icon.astro';
+import SectionHeading from './SectionHeading.astro';
+import { totals } from '../data/registry';
+
+const steps = [
+  { icon: 'search', title: 'Search', text: 'Press ⌘K and describe the job. Every tool is indexed by name, tag and category.' },
+  { icon: 'mouse-pointer-click', title: 'Pick a toolkit', text: 'Jump straight to AI Tools, PDF Tools, Image Tools, Developer Tools and more.' },
+  { icon: 'cpu', title: 'Process', text: 'Each tool states where it runs — many process files entirely in your browser.' },
+  { icon: 'circle-check', title: 'Get results', text: 'Download, copy or share the output. No account, no tracking.' },
+];
+
+const stats = [
+  { value: totals.categories, label: 'Tool categories' },
+  { value: totals.tools, label: 'Tools indexed' },
+  { value: totals.available, label: 'Live today' },
+  { value: 0, label: 'Trackers & cookies' },
+];
+---
+<section id="how-it-works" class="relative scroll-mt-20 overflow-hidden border-y border-line bg-bg-2/60 py-20 md:py-28" aria-labelledby="how-title">
+  <div aria-hidden="true" class="bg-dots absolute inset-0 -z-10 opacity-60"></div>
+  <div class="container-x">
+    <div data-reveal>
+      <SectionHeading id="how-title" eyebrow="How it works" title="From problem to result in four steps." lead="One portal, many focused tools. Here is the path every task takes through TheLabStack." align="center" />
+    </div>
+
+    <ol class="relative mt-16 grid gap-6 md:grid-cols-4 md:gap-5">
+      <!-- Circuit line behind the steps (desktop) -->
+      <li aria-hidden="true" class="pointer-events-none absolute left-[12.5%] right-[12.5%] top-8 hidden h-px md:block">
+        <span class="circuit-line block h-full"></span>
+        <span class="circuit-pulse"></span>
+      </li>
+      {steps.map((s, i) => (
+        <li data-reveal style={`--d:${i * 120}ms`} class="relative flex flex-col items-center text-center">
+          <span class="step-node relative z-10 grid size-16 place-items-center rounded-2xl">
+            <Icon name={s.icon} class="size-7" />
+            <span class="absolute -right-2 -top-2 grid size-6 place-items-center rounded-full bg-accent font-mono text-[0.6875rem] font-semibold text-accent-ink">{i + 1}</span>
+          </span>
+          <h3 class="mt-5 font-display text-lg font-semibold">{s.title}</h3>
+          <p class="mt-2 max-w-[16rem] text-sm leading-relaxed text-fg-2">{s.text}</p>
+        </li>
+      ))}
+    </ol>
+
+    <dl class="mt-16 grid grid-cols-2 gap-4 md:grid-cols-4">
+      {stats.map((s, i) => (
+        <div data-reveal style={`--d:${i * 100}ms`} class="card flex flex-col-reverse px-5 py-6 text-center">
+          <dt class="mt-2 font-mono text-xs uppercase tracking-wider text-fg-3">{s.label}</dt>
+          <dd class="font-display text-4xl font-semibold text-fg md:text-5xl">
+            <span data-count={s.value}>{s.value}</span>
+            <span aria-hidden="true" class="stat-bar mx-auto mt-3 block h-0.5 w-2/3 rounded-full"></span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+</section>
+
+<style>
+  .step-node {
+    color: var(--text);
+    background: var(--glass), var(--card);
+    border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--border));
+    box-shadow: 0 0 0 6px var(--bg-2), 0 0 30px -6px var(--glow), inset 0 0 18px -8px var(--glow);
+  }
+  .circuit-line { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 15%, transparent), color-mix(in srgb, var(--accent) 60%, transparent), color-mix(in srgb, var(--accent) 15%, transparent)); }
+  .circuit-pulse {
+    position: absolute; top: -2px; left: 0; width: 70px; height: 5px; border-radius: 9999px;
+    background: radial-gradient(closest-side, #fff, var(--accent) 45%, transparent);
+    filter: blur(0.5px); animation: circuit-run 3.6s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+  }
+  @keyframes circuit-run { from { left: -5%; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } to { left: 100%; opacity: 0; } }
+  .stat-bar { background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: glow-pulse 3s ease-in-out infinite; }
+</style>
+
+<script>
+  // Count stats up from 0 the first time they scroll into view.
+  const els = document.querySelectorAll<HTMLElement>('[data-count]');
+  if (els.length && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        io.unobserve(e.target);
+        const el = e.target as HTMLElement;
+        const target = Number(el.dataset.count);
+        if (!target) continue;
+        const start = performance.now();
+        const tick = (now: number) => {
+          const p = Math.min(1, (now - start) / 1200);
+          el.textContent = String(Math.round(target * (1 - Math.pow(1 - p, 3))));
+          if (p < 1) requestAnimationFrame(tick);
+        };
+        el.textContent = '0';
+        requestAnimationFrame(tick);
+      }
+    }, { threshold: 0.6 });
+    els.forEach((el) => io.observe(el));
+  }
+</script>

@@ -3,8 +3,8 @@ import Icon from './Icon.astro';
 import { statusLabel, type Tool } from '../data/registry';
 import { withBase } from '../lib/url';
 
-interface Props { tool: Tool; showLab?: boolean; headingLevel?: 'h3' | 'h4' }
-const { tool, showLab = true, headingLevel: H = 'h3' } = Astro.props;
+interface Props { tool: Tool; showCategory?: boolean; headingLevel?: 'h3' | 'h4' }
+const { tool, showCategory = true, headingLevel: H = 'h3' } = Astro.props;
 
 const processingLabel = { browser: 'Runs in your browser', server: 'Processed on a server', hybrid: 'Browser + server' } as const;
 const Tag = tool.available ? 'a' : 'article';
@@ -13,7 +13,7 @@ const linkProps = tool.available ? { href: tool.url, rel: 'noopener' } : {};
 <li class="list-none" data-tool-card data-category={tool.category} id={`tool-${tool.id}`}>
   <Tag
     {...linkProps}
-    data-color={tool.lab.color}
+    data-color={tool.cat.color}
     class:list={[
       'card group flex h-full flex-col p-5',
       tool.available ? 'card-interactive' : 'opacity-[0.92]',
@@ -39,12 +39,12 @@ const linkProps = tool.available ? { href: tool.url, rel: 'noopener' } : {};
     )}
     <div class="mt-auto flex items-center justify-between gap-3 pt-4">
       <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        {showLab && <span class="text-xs font-medium text-lab">{tool.lab.name}</span>}
+        {showCategory && <span class="text-xs font-medium text-lab">{tool.cat.name}</span>}
         {tool.tags.slice(0, 2).map((t) => <span class="tag">#{t}</span>)}
       </div>
       {tool.available
         ? <Icon name="arrow-up-right" class="size-4 shrink-0 text-fg-3 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-lab" />
-        : tool.status === 'coming-soon' && <a href={withBase(`/labs/${tool.category}/`)} class="shrink-0 text-xs text-fg-3 hover:text-fg-2" aria-label={`More from ${tool.lab.name}`}><Icon name="chevron-right" class="size-4" /></a>}
+        : tool.status === 'coming-soon' && <a href={withBase(`/tools/${tool.category}/`)} class="shrink-0 text-xs text-fg-3 hover:text-fg-2" aria-label={`More from ${tool.cat.name}`}><Icon name="chevron-right" class="size-4" /></a>}
     </div>
   </Tag>
 </li>
