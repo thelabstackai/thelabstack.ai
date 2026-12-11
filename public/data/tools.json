@@ -162,18 +162,23 @@
     {
       "id": "merge-pdf",
       "name": "Merge PDF",
-      "description": "Combine multiple PDF documents into a single unified file.",
+      "description": "Combine PDFs and images into a single PDF. Reorder, rotate and preview before saving.",
       "category": "pdf",
-      "url": "https://pdf.thelabstack.ai/merge-pdf",
+      "url": "https://thelabstack.ai/tools/pdf/merge-pdf/",
       "tags": [
+        "image to pdf",
+        "jpg to pdf",
         "combine",
         "join",
         "concatenate",
         "unite"
       ],
       "icon": "files",
-      "status": "coming-soon",
-      "addedDate": "2026-10-02"
+      "status": "active",
+      "featured": true,
+      "processing": "browser",
+      "badge": "new",
+      "addedDate": "2026-12-11"
     },
     {
       "id": "split-pdf",
