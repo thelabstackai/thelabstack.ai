@@ -1,0 +1,93 @@
+---
+import ToolCard from './ToolCard.astro';
+import SectionHeading from './SectionHeading.astro';
+import Icon from './Icon.astro';
+import { labs, sortedTools, labStats, totals } from '../data/registry';
+import { site } from '../config/site';
+
+const PAGE = 12;
+const chips = labs.map((l) => ({ ...l, count: labStats(l.id).total })).filter((l) => l.count > 0);
+---
+<section id="tools" class="scroll-mt-20 py-20 md:py-28" aria-labelledby="tools-title">
+  <div class="container-x">
+    <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      <SectionHeading
+        id="tools-title"
+        eyebrow="Explore tools"
+        title="Every tool, one index."
+        lead={`${totals.tools} tools across ${totals.labs} labs. Filter by lab, or press / to search everything.`}
+      />
+      <button type="button" data-open-search class="btn btn-ghost btn-sm self-start md:self-auto"><Icon name="search" class="size-4" />Search all tools</button>
+    </div>
+
+    <div class="relative mt-10">
+      <div role="group" aria-label="Filter tools by lab" class="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0" data-filter-group>
+        <button type="button" class="chip" aria-pressed="true" data-filter="all">All <span class="count">{totals.tools}</span></button>
+        {chips.map((l) => (
+          <button type="button" class="chip" aria-pressed="false" data-filter={l.id} data-color={l.color}>
+            <Icon name={l.icon} class="size-3.5 text-lab" />{l.name.replace(' Lab', '')} <span class="count">{l.count}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <p class="sr-only" aria-live="polite" data-filter-status></p>
+    <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" data-tool-grid data-page={PAGE}>
+      {sortedTools.map((t) => <ToolCard tool={t} />)}
+    </ul>
+
+    <div class="mt-10 flex flex-col items-center gap-3">
+      <button type="button" class="btn btn-ghost hidden" data-show-more><Icon name="arrow-down" class="size-4" /><span>Show more</span></button>
+      <p class="text-center text-sm text-fg-3">
+        Missing something? <a href={site.github.suggestTool} target="_blank" rel="noopener" class="text-accent hover:underline">Suggest a tool</a> — the registry is open.
+      </p>
+    </div>
+  </div>
+</section>
+
+<script>
+  const grid = document.querySelector<HTMLElement>('[data-tool-grid]');
+  if (grid) {
+    const PAGE = Number(grid.dataset.page) || 12;
+    const cards = [...grid.querySelectorAll<HTMLElement>('[data-tool-card]')];
+    const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+    const more = document.querySelector<HTMLButtonElement>('[data-show-more]')!;
+    const status = document.querySelector<HTMLElement>('[data-filter-status]')!;
+    let filter = 'all';
+    let limit = PAGE;
+
+    const apply = () => {
+      const matching = cards.filter((c) => filter === 'all' || c.dataset.category === filter);
+      cards.forEach((c) => (c.hidden = true));
+      matching.forEach((c, i) => (c.hidden = i >= limit));
+      const rest = matching.length - limit;
+      more.classList.toggle('hidden', rest <= 0);
+      more.querySelector('span')!.textContent = `Show ${Math.min(rest, PAGE)} more`;
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.filter === filter)));
+      const label = chips.find((c) => c.dataset.filter === filter)?.textContent?.replace(/\d+\s*$/, '').trim();
+      status.textContent = `${matching.length} tools${filter === 'all' ? '' : ` in ${label}`}`;
+    };
+
+    const setFilter = (f: string, scroll = false) => {
+      filter = chips.some((c) => c.dataset.filter === f) ? f : 'all';
+      limit = PAGE;
+      apply();
+      const url = new URL(location.href);
+      filter === 'all' ? url.searchParams.delete('lab') : url.searchParams.set('lab', filter);
+      history.replaceState(null, '', url);
+      if (scroll) document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth' });
+    };
+
+    chips.forEach((c) => c.addEventListener('click', () => setFilter(c.dataset.filter!)));
+    more.addEventListener('click', () => {
+      const firstNew = limit;
+      limit += PAGE;
+      apply();
+      const visible = cards.filter((c) => !c.hidden);
+      visible[firstNew]?.querySelector<HTMLElement>('a,article')?.focus?.();
+    });
+    // Deep link: /?lab=pdf#tools
+    const initial = new URLSearchParams(location.search).get('lab');
+    initial ? setFilter(initial) : apply();
+  }
+</script>

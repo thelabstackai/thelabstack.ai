@@ -1,0 +1,1080 @@
+{
+  "$schema": "./tools.schema.json",
+  "version": 1,
+  "settings": {
+    "showComingSoon": true,
+    "newBadgeDays": 30,
+    "recentLimit": 6,
+    "featuredLimit": 6
+  },
+  "labs": [
+    {
+      "id": "ai",
+      "name": "AI Lab",
+      "slug": "ai",
+      "tagline": "Agents, chat & prompt experiments",
+      "description": "AI applications, agents, prompt engineering and model experiments.",
+      "url": "https://ai.thelabstack.ai",
+      "icon": "sparkles",
+      "color": "violet",
+      "status": "planned"
+    },
+    {
+      "id": "pdf",
+      "name": "PDF Lab",
+      "slug": "pdf",
+      "tagline": "Document utilities",
+      "description": "Compress, merge, split, convert and protect PDF documents.",
+      "url": "https://pdf.thelabstack.ai",
+      "icon": "file-text",
+      "color": "red",
+      "status": "planned"
+    },
+    {
+      "id": "image",
+      "name": "Image Lab",
+      "slug": "image",
+      "tagline": "Pixels, formats & sizes",
+      "description": "Compress, resize, convert, crop and clean up images.",
+      "url": "https://image.thelabstack.ai",
+      "icon": "image",
+      "color": "pink",
+      "status": "planned"
+    },
+    {
+      "id": "dev",
+      "name": "Developer Lab",
+      "slug": "dev",
+      "tagline": "Everyday coding utilities",
+      "description": "Formatters, validators, encoders, regex and other daily developer utilities.",
+      "url": "https://dev.thelabstack.ai",
+      "icon": "code-xml",
+      "color": "green",
+      "status": "planned"
+    },
+    {
+      "id": "data",
+      "name": "Data Lab",
+      "slug": "data",
+      "tagline": "SQL, CSV & conversions",
+      "description": "SQL formatting, CSV and JSON conversion, and data engineering helpers.",
+      "url": "https://data.thelabstack.ai",
+      "icon": "database",
+      "color": "cyan",
+      "status": "planned"
+    },
+    {
+      "id": "ops",
+      "name": "DevOps Lab",
+      "slug": "ops",
+      "tagline": "Containers, CI/CD & Linux",
+      "description": "Docker, Kubernetes, Linux, cron and CI/CD configuration utilities.",
+      "url": "https://ops.thelabstack.ai",
+      "icon": "container",
+      "color": "blue",
+      "status": "planned"
+    },
+    {
+      "id": "cloud",
+      "name": "Cloud Lab",
+      "slug": "cloud",
+      "tagline": "Calculators & architecture",
+      "description": "Cloud cost calculators, networking helpers and architecture tools.",
+      "url": "https://cloud.thelabstack.ai",
+      "icon": "cloud",
+      "color": "sky",
+      "status": "planned"
+    },
+    {
+      "id": "security",
+      "name": "Security Lab",
+      "slug": "security",
+      "tagline": "Hashing & diagnostics",
+      "description": "Hashing, encoding, certificate inspection and security diagnostics.",
+      "url": "https://security.thelabstack.ai",
+      "icon": "shield-check",
+      "color": "amber",
+      "status": "planned"
+    },
+    {
+      "id": "audio",
+      "name": "Audio Lab",
+      "slug": "audio",
+      "tagline": "Convert & transcribe",
+      "description": "Audio format conversion and speech-to-text transcription.",
+      "url": "https://audio.thelabstack.ai",
+      "icon": "audio-lines",
+      "color": "orange",
+      "status": "planned"
+    },
+    {
+      "id": "video",
+      "name": "Video Lab",
+      "slug": "video",
+      "tagline": "Compress & convert",
+      "description": "Video compression, format conversion and clip utilities.",
+      "url": "https://video.thelabstack.ai",
+      "icon": "clapperboard",
+      "color": "rose",
+      "status": "planned"
+    },
+    {
+      "id": "automation",
+      "name": "Automation Lab",
+      "slug": "automation",
+      "tagline": "Workflows & webhooks",
+      "description": "Workflow builders, webhook testing and AI-assisted automation.",
+      "url": "https://automation.thelabstack.ai",
+      "icon": "workflow",
+      "color": "teal",
+      "status": "planned"
+    },
+    {
+      "id": "experimental",
+      "name": "Experimental Lab",
+      "slug": "experimental",
+      "tagline": "Prototypes & betas",
+      "description": "New experiments, prototypes and beta applications — expect rough edges.",
+      "url": "https://labs.thelabstack.ai",
+      "icon": "flask-conical",
+      "color": "indigo",
+      "status": "planned"
+    }
+  ],
+  "tools": [
+    {
+      "id": "compress-pdf",
+      "name": "Compress PDF",
+      "description": "Reduce PDF file size while maintaining quality and readability.",
+      "category": "pdf",
+      "url": "https://pdf.thelabstack.ai/compress-pdf",
+      "tags": [
+        "shrink",
+        "optimize",
+        "reduce",
+        "size"
+      ],
+      "icon": "file-minus",
+      "status": "coming-soon",
+      "featured": true,
+      "addedDate": "2026-10-01"
+    },
+    {
+      "id": "merge-pdf",
+      "name": "Merge PDF",
+      "description": "Combine multiple PDF documents into a single unified file.",
+      "category": "pdf",
+      "url": "https://pdf.thelabstack.ai/merge-pdf",
+      "tags": [
+        "combine",
+        "join",
+        "concatenate",
+        "unite"
+      ],
+      "icon": "files",
+      "status": "coming-soon",
+      "addedDate": "2026-10-02"
+    },
+    {
+      "id": "split-pdf",
+      "name": "Split PDF",
+      "description": "Divide a single PDF into multiple separate files by page ranges.",
+      "category": "pdf",
+      "url": "https://pdf.thelabstack.ai/split-pdf",
+      "tags": [
+        "separate",
+        "divide",
+        "extract",
+        "pages"
+      ],
+      "icon": "scissors",
+      "status": "coming-soon",
+      "addedDate": "2026-10-03"
+    },
+    {
+      "id": "pdf-to-word",
+      "name": "PDF to Word",
+      "description": "Convert PDF documents into editable Microsoft Word formats.",
+      "category": "pdf",
+      "url": "https://pdf.thelabstack.ai/pdf-to-word",
+      "tags": [
+        "convert",
+        "docx",
+        "edit",
+        "transform"
+      ],
+      "icon": "file-text",
+      "status": "coming-soon",
+      "addedDate": "2026-10-04"
+    },
+    {
+      "id": "word-to-pdf",
+      "name": "Word to PDF",
+      "description": "Transform Word documents into standard PDF format for sharing.",
+      "category": "pdf",
+      "url": "https://pdf.thelabstack.ai/word-to-pdf",
+      "tags": [
+        "convert",
+        "docx",
+        "export",
+        "transform"
+      ],
+      "icon": "file-output",
+      "status": "coming-soon",
+      "addedDate": "2026-10-05"
+    },
+    {
+      "id": "image-to-pdf",
+      "name": "Image to PDF",
+      "description": "Convert image files into a single or multi-page PDF document.",
+      "category": "pdf",
+      "url": "https://pdf.thelabstack.ai/image-to-pdf",
+      "tags": [
+        "convert",
+        "jpg",
+        "png",
+        "scan"
+      ],
+      "icon": "file-image",
+      "status": "coming-soon",
+      "addedDate": "2026-10-06"
+    },
+    {
+      "id": "pdf-to-image",
+      "name": "PDF to Image",
+      "description": "Extract pages from PDFs and save them as image files.",
+      "category": "pdf",
+      "url": "https://pdf.thelabstack.ai/pdf-to-image",
+      "tags": [
+        "convert",
+        "jpg",
+        "png",
+        "extract"
+      ],
+      "icon": "file-image",
+      "status": "coming-soon",
+      "addedDate": "2026-10-07"
+    },
+    {
+      "id": "generate-pdf",
+      "name": "Generate PDF",
+      "description": "Create new PDF documents from text or HTML input.",
+      "category": "pdf",
+      "url": "https://pdf.thelabstack.ai/generate-pdf",
+      "tags": [
+        "create",
+        "make",
+        "build",
+        "new"
+      ],
+      "icon": "file-plus",
+      "status": "coming-soon",
+      "addedDate": "2026-10-08"
+    },
+    {
+      "id": "extract-pdf-pages",
+      "name": "Extract PDF Pages",
+      "description": "Pull specific pages from a PDF to create a new document.",
+      "category": "pdf",
+      "url": "https://pdf.thelabstack.ai/extract-pdf-pages",
+      "tags": [
+        "remove",
+        "select",
+        "pages",
+        "cut"
+      ],
+      "icon": "file-search",
+      "status": "coming-soon",
+      "addedDate": "2026-10-09"
+    },
+    {
+      "id": "rotate-pdf",
+      "name": "Rotate PDF",
+      "description": "Change the orientation of PDF pages to fix display issues.",
+      "category": "pdf",
+      "url": "https://pdf.thelabstack.ai/rotate-pdf",
+      "tags": [
+        "turn",
+        "orientation",
+        "flip",
+        "angle"
+      ],
+      "icon": "rotate-cw",
+      "status": "coming-soon",
+      "addedDate": "2026-10-10"
+    },
+    {
+      "id": "protect-pdf",
+      "name": "Protect PDF",
+      "description": "Add password protection and permissions to PDF files.",
+      "category": "pdf",
+      "url": "https://pdf.thelabstack.ai/protect-pdf",
+      "tags": [
+        "encrypt",
+        "password",
+        "lock",
+        "secure"
+      ],
+      "icon": "file-lock",
+      "status": "coming-soon",
+      "addedDate": "2026-10-11"
+    },
+    {
+      "id": "image-compressor",
+      "name": "Image Compressor",
+      "description": "Reduce image file size without significant quality loss.",
+      "category": "image",
+      "url": "https://image.thelabstack.ai/image-compressor",
+      "tags": [
+        "shrink",
+        "optimize",
+        "reduce",
+        "size"
+      ],
+      "icon": "minimize-2",
+      "status": "coming-soon",
+      "featured": true,
+      "addedDate": "2026-10-12"
+    },
+    {
+      "id": "image-resizer",
+      "name": "Image Resizer",
+      "description": "Change image dimensions to specific width and height values.",
+      "category": "image",
+      "url": "https://image.thelabstack.ai/image-resizer",
+      "tags": [
+        "resize",
+        "scale",
+        "dimensions",
+        "adjust"
+      ],
+      "icon": "scaling",
+      "status": "coming-soon",
+      "addedDate": "2026-10-13"
+    },
+    {
+      "id": "image-converter",
+      "name": "Image Converter",
+      "description": "Convert images between common formats like PNG, JPG, and WebP.",
+      "category": "image",
+      "url": "https://image.thelabstack.ai/image-converter",
+      "tags": [
+        "convert",
+        "transform",
+        "format",
+        "change"
+      ],
+      "icon": "repeat",
+      "status": "coming-soon",
+      "addedDate": "2026-10-14"
+    },
+    {
+      "id": "background-remover",
+      "name": "Background Remover",
+      "description": "Remove backgrounds from images to create transparent PNGs.",
+      "category": "image",
+      "url": "https://image.thelabstack.ai/background-remover",
+      "tags": [
+        "cutout",
+        "transparent",
+        "erase",
+        "isolate"
+      ],
+      "icon": "eraser",
+      "status": "coming-soon",
+      "addedDate": "2026-10-15"
+    },
+    {
+      "id": "image-cropper",
+      "name": "Image Cropper",
+      "description": "Crop images to specific aspect ratios or custom dimensions.",
+      "category": "image",
+      "url": "https://image.thelabstack.ai/image-cropper",
+      "tags": [
+        "crop",
+        "trim",
+        "cut",
+        "aspect"
+      ],
+      "icon": "crop",
+      "status": "coming-soon",
+      "addedDate": "2026-10-16"
+    },
+    {
+      "id": "image-to-webp",
+      "name": "Image to WebP",
+      "description": "Convert standard images to the modern WebP format for web.",
+      "category": "image",
+      "url": "https://image.thelabstack.ai/image-to-webp",
+      "tags": [
+        "convert",
+        "webp",
+        "optimize",
+        "web"
+      ],
+      "icon": "file-image",
+      "status": "coming-soon",
+      "addedDate": "2026-10-17"
+    },
+    {
+      "id": "json-formatter",
+      "name": "JSON Formatter",
+      "description": "Beautify and indent JSON data for better readability.",
+      "category": "dev",
+      "url": "https://dev.thelabstack.ai/json-formatter",
+      "tags": [
+        "beautify",
+        "indent",
+        "pretty",
+        "format"
+      ],
+      "icon": "file-json",
+      "status": "coming-soon",
+      "featured": true,
+      "addedDate": "2026-10-18"
+    },
+    {
+      "id": "json-validator",
+      "name": "JSON Validator",
+      "description": "Check JSON syntax and identify structural errors quickly.",
+      "category": "dev",
+      "url": "https://dev.thelabstack.ai/json-validator",
+      "tags": [
+        "validate",
+        "check",
+        "lint",
+        "syntax"
+      ],
+      "icon": "file-search",
+      "status": "coming-soon",
+      "addedDate": "2026-10-19"
+    },
+    {
+      "id": "yaml-formatter",
+      "name": "YAML Formatter",
+      "description": "Format and beautify YAML configuration files.",
+      "category": "dev",
+      "url": "https://dev.thelabstack.ai/yaml-formatter",
+      "tags": [
+        "beautify",
+        "indent",
+        "yaml",
+        "format"
+      ],
+      "icon": "file-code",
+      "status": "coming-soon",
+      "addedDate": "2026-10-20"
+    },
+    {
+      "id": "xml-formatter",
+      "name": "XML Formatter",
+      "description": "Beautify and structure XML documents for readability.",
+      "category": "dev",
+      "url": "https://dev.thelabstack.ai/xml-formatter",
+      "tags": [
+        "beautify",
+        "indent",
+        "xml",
+        "format"
+      ],
+      "icon": "code-xml",
+      "status": "coming-soon",
+      "addedDate": "2026-10-21"
+    },
+    {
+      "id": "base64",
+      "name": "Base64 Encoder/Decoder",
+      "description": "Encode or decode text and files using Base64 standard.",
+      "category": "dev",
+      "url": "https://dev.thelabstack.ai/base64",
+      "tags": [
+        "encode",
+        "decode",
+        "base64",
+        "convert"
+      ],
+      "icon": "binary",
+      "status": "coming-soon",
+      "addedDate": "2026-10-22"
+    },
+    {
+      "id": "url-encoder",
+      "name": "URL Encoder/Decoder",
+      "description": "Encode or decode URL components for safe web transmission.",
+      "category": "dev",
+      "url": "https://dev.thelabstack.ai/url-encoder",
+      "tags": [
+        "encode",
+        "decode",
+        "url",
+        "escape"
+      ],
+      "icon": "link",
+      "status": "coming-soon",
+      "addedDate": "2026-10-23"
+    },
+    {
+      "id": "regex-tester",
+      "name": "Regex Tester",
+      "description": "Test and debug regular expressions against sample text.",
+      "category": "dev",
+      "url": "https://dev.thelabstack.ai/regex-tester",
+      "tags": [
+        "regex",
+        "pattern",
+        "match",
+        "test"
+      ],
+      "icon": "regex",
+      "status": "coming-soon",
+      "featured": true,
+      "addedDate": "2026-10-24"
+    },
+    {
+      "id": "jwt-decoder",
+      "name": "JWT Decoder",
+      "description": "Decode and inspect JSON Web Token payloads and headers.",
+      "category": "dev",
+      "url": "https://dev.thelabstack.ai/jwt-decoder",
+      "tags": [
+        "jwt",
+        "token",
+        "decode",
+        "auth"
+      ],
+      "icon": "key-round",
+      "status": "coming-soon",
+      "addedDate": "2026-10-25"
+    },
+    {
+      "id": "uuid-generator",
+      "name": "UUID Generator",
+      "description": "Generate unique identifiers in various UUID versions.",
+      "category": "dev",
+      "url": "https://dev.thelabstack.ai/uuid-generator",
+      "tags": [
+        "uuid",
+        "guid",
+        "id",
+        "generate"
+      ],
+      "icon": "hash",
+      "status": "coming-soon",
+      "addedDate": "2026-10-26"
+    },
+    {
+      "id": "hash-generator",
+      "name": "Hash Generator",
+      "description": "Generate MD5, SHA-1, and SHA-256 hashes for text.",
+      "category": "dev",
+      "url": "https://dev.thelabstack.ai/hash-generator",
+      "tags": [
+        "hash",
+        "md5",
+        "sha",
+        "checksum"
+      ],
+      "icon": "fingerprint",
+      "status": "coming-soon",
+      "addedDate": "2026-10-27"
+    },
+    {
+      "id": "ai-chat-playground",
+      "name": "AI Chat Playground",
+      "description": "Experiment with large language models in a chat interface.",
+      "category": "ai",
+      "url": "https://ai.thelabstack.ai/ai-chat-playground",
+      "tags": [
+        "chat",
+        "llm",
+        "bot",
+        "playground"
+      ],
+      "icon": "bot",
+      "status": "coming-soon",
+      "featured": true,
+      "addedDate": "2026-10-28"
+    },
+    {
+      "id": "prompt-builder",
+      "name": "Prompt Builder",
+      "description": "Construct and optimize prompts for better AI outputs.",
+      "category": "ai",
+      "url": "https://ai.thelabstack.ai/prompt-builder",
+      "tags": [
+        "prompt",
+        "build",
+        "optimize",
+        "template"
+      ],
+      "icon": "wand-sparkles",
+      "status": "coming-soon",
+      "addedDate": "2026-10-29"
+    },
+    {
+      "id": "text-summarizer",
+      "name": "Text Summarizer",
+      "description": "Condense long text into concise summaries using AI.",
+      "category": "ai",
+      "url": "https://ai.thelabstack.ai/text-summarizer",
+      "tags": [
+        "summarize",
+        "shorten",
+        "abstract",
+        "condense"
+      ],
+      "icon": "text-quote",
+      "status": "coming-soon",
+      "addedDate": "2026-10-30"
+    },
+    {
+      "id": "ai-research-assistant",
+      "name": "AI Research Assistant",
+      "description": "Assist with literature review and information synthesis.",
+      "category": "ai",
+      "url": "https://ai.thelabstack.ai/ai-research-assistant",
+      "tags": [
+        "research",
+        "study",
+        "find",
+        "assistant"
+      ],
+      "icon": "book-open-text",
+      "status": "coming-soon",
+      "addedDate": "2026-10-31"
+    },
+    {
+      "id": "ai-agent-playground",
+      "name": "AI Agent Playground",
+      "description": "Test autonomous AI agents and tool usage workflows.",
+      "category": "ai",
+      "url": "https://ai.thelabstack.ai/ai-agent-playground",
+      "tags": [
+        "agent",
+        "autonomous",
+        "tools",
+        "test"
+      ],
+      "icon": "cpu",
+      "status": "coming-soon",
+      "addedDate": "2026-11-01"
+    },
+    {
+      "id": "document-qa",
+      "name": "Document Q&A",
+      "description": "Ask questions about uploaded documents and get answers.",
+      "category": "ai",
+      "url": "https://ai.thelabstack.ai/document-qa",
+      "tags": [
+        "qa",
+        "ask",
+        "document",
+        "chat"
+      ],
+      "icon": "file-question",
+      "status": "coming-soon",
+      "addedDate": "2026-11-02"
+    },
+    {
+      "id": "docker-compose-generator",
+      "name": "Docker Compose Generator",
+      "description": "Generate docker-compose.yml files from service definitions.",
+      "category": "ops",
+      "url": "https://ops.thelabstack.ai/docker-compose-generator",
+      "tags": [
+        "docker",
+        "compose",
+        "yaml",
+        "generate"
+      ],
+      "icon": "container",
+      "status": "coming-soon",
+      "featured": true,
+      "addedDate": "2026-11-03"
+    },
+    {
+      "id": "kubernetes-yaml-generator",
+      "name": "Kubernetes YAML Generator",
+      "description": "Create Kubernetes manifests for pods, services, and deployments.",
+      "category": "ops",
+      "url": "https://ops.thelabstack.ai/kubernetes-yaml-generator",
+      "tags": [
+        "k8s",
+        "kubernetes",
+        "yaml",
+        "manifest"
+      ],
+      "icon": "boxes",
+      "status": "coming-soon",
+      "addedDate": "2026-11-04"
+    },
+    {
+      "id": "cron-expression-builder",
+      "name": "Cron Expression Builder",
+      "description": "Build and visualize cron expressions for scheduled tasks.",
+      "category": "ops",
+      "url": "https://ops.thelabstack.ai/cron-expression-builder",
+      "tags": [
+        "cron",
+        "schedule",
+        "time",
+        "job"
+      ],
+      "icon": "clock",
+      "status": "coming-soon",
+      "addedDate": "2026-11-05"
+    },
+    {
+      "id": "linux-command-reference",
+      "name": "Linux Command Reference",
+      "description": "Search and reference common Linux command-line utilities.",
+      "category": "ops",
+      "url": "https://ops.thelabstack.ai/linux-command-reference",
+      "tags": [
+        "linux",
+        "cli",
+        "command",
+        "reference"
+      ],
+      "icon": "terminal",
+      "status": "coming-soon",
+      "addedDate": "2026-11-06"
+    },
+    {
+      "id": "nginx-configuration-generator",
+      "name": "Nginx Configuration Generator",
+      "description": "Generate Nginx server blocks and configuration snippets.",
+      "category": "ops",
+      "url": "https://ops.thelabstack.ai/nginx-configuration-generator",
+      "tags": [
+        "nginx",
+        "config",
+        "server",
+        "generate"
+      ],
+      "icon": "server",
+      "status": "coming-soon",
+      "addedDate": "2026-11-07"
+    },
+    {
+      "id": "cicd-yaml-validator",
+      "name": "CI/CD YAML Validator",
+      "description": "Validate CI/CD pipeline YAML files for syntax errors.",
+      "category": "ops",
+      "url": "https://ops.thelabstack.ai/cicd-yaml-validator",
+      "tags": [
+        "cicd",
+        "yaml",
+        "validate",
+        "pipeline"
+      ],
+      "icon": "git-branch",
+      "status": "coming-soon",
+      "addedDate": "2026-11-08"
+    },
+    {
+      "id": "sql-formatter",
+      "name": "SQL Formatter",
+      "description": "Beautify and format SQL queries for better readability.",
+      "category": "data",
+      "url": "https://data.thelabstack.ai/sql-formatter",
+      "tags": [
+        "sql",
+        "format",
+        "beautify",
+        "query"
+      ],
+      "icon": "database",
+      "status": "coming-soon",
+      "addedDate": "2026-11-09"
+    },
+    {
+      "id": "csv-to-json",
+      "name": "CSV to JSON",
+      "description": "Convert CSV files into structured JSON format.",
+      "category": "data",
+      "url": "https://data.thelabstack.ai/csv-to-json",
+      "tags": [
+        "csv",
+        "json",
+        "convert",
+        "transform"
+      ],
+      "icon": "table",
+      "status": "coming-soon",
+      "addedDate": "2026-11-10"
+    },
+    {
+      "id": "csv-viewer",
+      "name": "CSV Viewer",
+      "description": "Preview and inspect CSV data in a tabular format.",
+      "category": "data",
+      "url": "https://data.thelabstack.ai/csv-viewer",
+      "tags": [
+        "csv",
+        "view",
+        "preview",
+        "table"
+      ],
+      "icon": "sheet",
+      "status": "coming-soon",
+      "addedDate": "2026-11-11"
+    },
+    {
+      "id": "json-to-csv",
+      "name": "JSON to CSV",
+      "description": "Convert JSON arrays into comma-separated values format.",
+      "category": "data",
+      "url": "https://data.thelabstack.ai/json-to-csv",
+      "tags": [
+        "json",
+        "csv",
+        "convert",
+        "export"
+      ],
+      "icon": "table",
+      "status": "coming-soon",
+      "addedDate": "2026-11-12"
+    },
+    {
+      "id": "cloud-cost-calculator",
+      "name": "Cloud Cost Calculator",
+      "description": "Estimate monthly costs for cloud infrastructure resources.",
+      "category": "cloud",
+      "url": "https://cloud.thelabstack.ai/cloud-cost-calculator",
+      "tags": [
+        "cost",
+        "price",
+        "estimate",
+        "billing"
+      ],
+      "icon": "calculator",
+      "status": "coming-soon",
+      "addedDate": "2026-11-13"
+    },
+    {
+      "id": "cidr-subnet-calculator",
+      "name": "CIDR Subnet Calculator",
+      "description": "Calculate IP ranges and subnet masks from CIDR notation.",
+      "category": "cloud",
+      "url": "https://cloud.thelabstack.ai/cidr-subnet-calculator",
+      "tags": [
+        "cidr",
+        "ip",
+        "subnet",
+        "network"
+      ],
+      "icon": "network",
+      "status": "coming-soon",
+      "addedDate": "2026-11-14"
+    },
+    {
+      "id": "cloud-region-latency-map",
+      "name": "Cloud Region Latency Map",
+      "description": "Visualize network latency between cloud regions globally.",
+      "category": "cloud",
+      "url": "https://cloud.thelabstack.ai/cloud-region-latency-map",
+      "tags": [
+        "latency",
+        "region",
+        "map",
+        "network"
+      ],
+      "icon": "globe",
+      "status": "coming-soon",
+      "addedDate": "2026-11-15"
+    },
+    {
+      "id": "password-generator",
+      "name": "Password Generator",
+      "description": "Create strong, random passwords with custom complexity rules.",
+      "category": "security",
+      "url": "https://security.thelabstack.ai/password-generator",
+      "tags": [
+        "password",
+        "generate",
+        "random",
+        "secure"
+      ],
+      "icon": "key-round",
+      "status": "coming-soon",
+      "addedDate": "2026-11-16"
+    },
+    {
+      "id": "hash-checker",
+      "name": "Hash Checker",
+      "description": "Verify file integrity by comparing calculated hashes.",
+      "category": "security",
+      "url": "https://security.thelabstack.ai/hash-checker",
+      "tags": [
+        "hash",
+        "verify",
+        "integrity",
+        "check"
+      ],
+      "icon": "shield-check",
+      "status": "coming-soon",
+      "addedDate": "2026-11-17"
+    },
+    {
+      "id": "ssl-certificate-decoder",
+      "name": "SSL Certificate Decoder",
+      "description": "Decode and inspect SSL/TLS certificate details and chains.",
+      "category": "security",
+      "url": "https://security.thelabstack.ai/ssl-certificate-decoder",
+      "tags": [
+        "ssl",
+        "tls",
+        "certificate",
+        "decode"
+      ],
+      "icon": "lock",
+      "status": "coming-soon",
+      "addedDate": "2026-11-18"
+    },
+    {
+      "id": "audio-converter",
+      "name": "Audio Converter",
+      "description": "Convert audio files between MP3, WAV, and other formats.",
+      "category": "audio",
+      "url": "https://audio.thelabstack.ai/audio-converter",
+      "tags": [
+        "audio",
+        "convert",
+        "mp3",
+        "wav"
+      ],
+      "icon": "audio-lines",
+      "status": "coming-soon",
+      "addedDate": "2026-11-19"
+    },
+    {
+      "id": "audio-transcription",
+      "name": "Audio Transcription",
+      "description": "Transcribe audio recordings into text using speech recognition.",
+      "category": "audio",
+      "url": "https://audio.thelabstack.ai/audio-transcription",
+      "tags": [
+        "transcribe",
+        "speech",
+        "text",
+        "audio"
+      ],
+      "icon": "mic",
+      "status": "coming-soon",
+      "addedDate": "2026-11-20"
+    },
+    {
+      "id": "video-compressor",
+      "name": "Video Compressor",
+      "description": "Reduce video file size while maintaining visual quality.",
+      "category": "video",
+      "url": "https://video.thelabstack.ai/video-compressor",
+      "tags": [
+        "video",
+        "compress",
+        "shrink",
+        "optimize"
+      ],
+      "icon": "minimize-2",
+      "status": "coming-soon",
+      "addedDate": "2026-11-21"
+    },
+    {
+      "id": "video-converter",
+      "name": "Video Converter",
+      "description": "Convert video files between MP4, AVI, and other formats.",
+      "category": "video",
+      "url": "https://video.thelabstack.ai/video-converter",
+      "tags": [
+        "video",
+        "convert",
+        "mp4",
+        "transform"
+      ],
+      "icon": "video",
+      "status": "coming-soon",
+      "addedDate": "2026-11-22"
+    },
+    {
+      "id": "video-to-gif",
+      "name": "Video to GIF",
+      "description": "Create animated GIFs from short video clips.",
+      "category": "video",
+      "url": "https://video.thelabstack.ai/video-to-gif",
+      "tags": [
+        "gif",
+        "video",
+        "animate",
+        "convert"
+      ],
+      "icon": "film",
+      "status": "coming-soon",
+      "addedDate": "2026-11-23"
+    },
+    {
+      "id": "webhook-tester",
+      "name": "Webhook Tester",
+      "description": "Send test requests to webhook endpoints and inspect responses.",
+      "category": "automation",
+      "url": "https://automation.thelabstack.ai/webhook-tester",
+      "tags": [
+        "webhook",
+        "test",
+        "http",
+        "request"
+      ],
+      "icon": "webhook",
+      "status": "coming-soon",
+      "addedDate": "2026-11-24"
+    },
+    {
+      "id": "workflow-builder",
+      "name": "Workflow Builder",
+      "description": "Design and visualize automated workflow processes.",
+      "category": "automation",
+      "url": "https://automation.thelabstack.ai/workflow-builder",
+      "tags": [
+        "workflow",
+        "automation",
+        "process",
+        "build"
+      ],
+      "icon": "workflow",
+      "status": "coming-soon",
+      "addedDate": "2026-11-25"
+    },
+    {
+      "id": "color-palette-lab",
+      "name": "Color Palette Lab",
+      "description": "Generate and explore color palettes for design projects.",
+      "category": "experimental",
+      "url": "https://labs.thelabstack.ai/color-palette-lab",
+      "tags": [
+        "color",
+        "palette",
+        "design",
+        "generate"
+      ],
+      "icon": "palette",
+      "status": "coming-soon",
+      "addedDate": "2026-11-26"
+    },
+    {
+      "id": "markdown-previewer",
+      "name": "Markdown Previewer",
+      "description": "Render Markdown syntax into formatted HTML in real-time.",
+      "category": "experimental",
+      "url": "https://labs.thelabstack.ai/markdown-previewer",
+      "tags": [
+        "markdown",
+        "preview",
+        "render",
+        "html"
+      ],
+      "icon": "type",
+      "status": "coming-soon",
+      "addedDate": "2026-11-27"
+    }
+  ]
+}

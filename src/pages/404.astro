@@ -1,0 +1,29 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import Icon from '../components/Icon.astro';
+import { withBase } from '../lib/url';
+---
+<MainLayout title="Page not found" path="/404/" noindex>
+  <section class="relative isolate overflow-hidden">
+    <div aria-hidden="true" class="bg-grid absolute inset-0 -z-10"></div>
+    <div class="container-x flex min-h-[70dvh] flex-col items-center justify-center py-20 text-center">
+      <div class="card w-full max-w-lg overflow-hidden !rounded-2xl text-left">
+        <div class="border-b border-line px-4 py-3 font-mono text-xs text-fg-3">~/thelabstack — zsh</div>
+        <pre class="whitespace-pre-wrap p-5 font-mono text-sm leading-7"><span class="text-accent">$</span> open <span data-path>this-page</span>
+<span class="text-[var(--c-red)]">✗ error 404:</span> <span class="text-fg-2">experiment not found</span>
+<span class="text-accent-2">→</span> <span class="text-fg-2">it may have moved, or never left the lab.</span>
+<span class="text-accent">$</span> <span class="caret"></span></pre>
+      </div>
+      <h1 class="mt-10 text-4xl font-semibold md:text-5xl">This page isn’t in the stack.</h1>
+      <p class="mt-4 max-w-md text-fg-2">Try searching for the tool you were after, or head back to the homepage.</p>
+      <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <button type="button" data-open-search class="btn btn-primary"><Icon name="search" class="size-4" />Search tools</button>
+        <a href={withBase('/')} class="btn btn-ghost">Back home <Icon name="arrow-right" class="size-4" /></a>
+      </div>
+    </div>
+  </section>
+  <script>
+    const el = document.querySelector('[data-path]');
+    if (el) el.textContent = location.pathname.replace(/^\/+|\/+$/g, '') || '/';
+  </script>
+</MainLayout>

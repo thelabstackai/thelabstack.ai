@@ -1,0 +1,35 @@
+name: Tool suggestion
+description: Suggest a new tool or Lab for the ecosystem.
+title: "[Tool suggestion]: "
+labels: [tool-request]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+      description: Describe the task you keep doing by hand or with a tool you don't like.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should the tool do?
+      description: Inputs, outputs, must-have options.
+    validations:
+      required: true
+  - type: dropdown
+    id: lab
+    attributes:
+      label: Which Lab does it belong in?
+      options: [AI Lab, PDF Lab, Image Lab, Developer Lab, Data Lab, DevOps Lab, Cloud Lab, Security Lab, Audio Lab, Video Lab, Automation Lab, Experimental Lab, Not sure / new Lab]
+  - type: dropdown
+    id: privacy
+    attributes:
+      label: Should it work entirely in the browser?
+      options: [Yes — files should never leave my device, Server processing is fine, Not sure]
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to help build it.

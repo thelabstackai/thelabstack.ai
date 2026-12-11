@@ -1,0 +1,13 @@
+name: Contact / question
+description: General questions, feedback or collaboration ideas.
+title: "[Contact]: "
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public — please don't include personal or sensitive information.
+  - type: textarea
+    id: message
+    attributes:
+      label: Message
+    validations:
+      required: true

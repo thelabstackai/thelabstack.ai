@@ -1,0 +1,13 @@
+---
+import LabCard from './LabCard.astro';
+import SectionHeading from './SectionHeading.astro';
+import { labs, totals } from '../data/registry';
+---
+<section id="labs" class="scroll-mt-20 py-20 md:py-28" aria-labelledby="labs-title">
+  <div class="container-x">
+    <SectionHeading id="labs-title" eyebrow="Labs" title={`${totals.labs} labs. One stack.`} lead={`Each Lab is an independent app on its own subdomain, with its own repository and release cycle. ${totals.activeLabs > 0 ? `${totals.activeLabs} live today.` : 'The first Labs are in development now.'}`} />
+    <ul class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {labs.map((lab) => <LabCard lab={lab} />)}
+    </ul>
+  </div>
+</section>

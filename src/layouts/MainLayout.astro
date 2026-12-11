@@ -1,0 +1,101 @@
+---
+import '../styles/global.css';
+import { site } from '../config/site';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import IconSprite from '../components/IconSprite.astro';
+import SearchCommand from '../components/SearchCommand.astro';
+import { withBase } from '../lib/url';
+import interUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import groteskUrl from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Path used for the canonical URL, e.g. "/about/". Defaults to the current path. */
+  path?: string;
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const { title, description = site.description, noindex = false, jsonLd } = Astro.props;
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name} — ${site.positioning} ${site.tagline}`;
+// Canonical always points at the production domain (thelabstack.ai), never www or *.pages.dev.
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+const rawPath = Astro.props.path ?? Astro.url.pathname.replace(basePath, '') ?? '/';
+const canonical = new URL(rawPath || '/', site.url).href;
+const ogImage = new URL(site.ogImage, site.url).href;
+
+const ldBase = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: site.name,
+  url: site.url,
+  description: site.description,
+  publisher: { '@type': 'Organization', name: site.name, url: site.url, sameAs: [site.github.orgUrl] },
+};
+const ld = [ldBase, ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [])];
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#090D14" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)" />
+    <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={groteskUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
+    <link rel="sitemap" href={withBase('/sitemap-index.xml')} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={site.locale} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+
+    <!-- Theme: applied before paint to avoid a flash. Dark is the default; a saved choice wins. -->
+    <script is:inline>
+      try {
+        const t = localStorage.getItem('theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body class="bg-bg text-fg antialiased">
+    <IconSprite />
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] btn btn-primary btn-sm">Skip to content</a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+    <SearchCommand />
+    <script>
+      // Pointer spotlight for interactive cards (pure decoration, skipped on touch / reduced motion).
+      if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+        document.addEventListener('pointermove', (e) => {
+          const card = (e.target as Element | null)?.closest?.('.card-interactive') as HTMLElement | null;
+          if (!card) return;
+          const r = card.getBoundingClientRect();
+          card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+          card.style.setProperty('--my', `${e.clientY - r.top}px`);
+        }, { passive: true });
+      }
+    </script>
+  </body>
+</html>

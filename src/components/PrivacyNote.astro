@@ -1,0 +1,18 @@
+---
+import Icon from './Icon.astro';
+import { withBase } from '../lib/url';
+---
+<section class="py-6" aria-labelledby="privacy-note-title">
+  <div class="container-x">
+    <div class="card flex flex-col gap-5 overflow-hidden p-6 md:flex-row md:items-center md:gap-8 md:p-8" data-color="violet">
+      <span class="lab-chip size-12 shrink-0"><Icon name="shield-check" class="size-6" /></span>
+      <div class="flex-1">
+        <h2 id="privacy-note-title" class="font-display text-xl font-semibold text-fg">Clear about where your files go.</h2>
+        <p class="mt-2 max-w-3xl text-sm leading-relaxed text-fg-2">
+          Depending on the tool, files are processed either <span class="text-fg">locally in your browser</span> or <span class="text-fg">on a server</span>. Every tool card states which one applies once the tool is live — we never claim a file stays on your device unless that tool really works that way. This portal uses no analytics and no tracking cookies.
+        </p>
+      </div>
+      <a href={withBase('/privacy/')} class="btn btn-ghost btn-sm shrink-0">Privacy policy <Icon name="arrow-right" class="size-4" /></a>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,53 @@
+name: CI
+
+# Deployment is handled by Cloudflare Pages' Git integration (it builds every push to main
+# and every pull request). This workflow is the quality gate: it type-checks, builds and
+# validates the output so a broken registry or build is caught on the PR itself.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ASTRO_TELEMETRY_DISABLED: 1
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check
+        run: npx astro check
+
+      - name: Build (validates the tool registry)
+        run: npm run build
+
+      - name: Validate build output
+        run: |
+          set -e
+          for f in index.html 404.html _headers robots.txt favicon.svg sitemap-index.xml data/tools.json about/index.html privacy/index.html terms/index.html images/og.png; do
+            test -s "dist/$f" || { echo "::error::Missing or empty dist/$f"; exit 1; }
+          done
+          node -e "JSON.parse(require('fs').readFileSync('dist/data/tools.json','utf8'))"
+          echo "Built $(find dist -name '*.html' | wc -l) HTML pages ($(ls -d dist/labs/*/ | wc -l) lab pages)."

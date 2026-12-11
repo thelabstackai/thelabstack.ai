@@ -1,0 +1,60 @@
+---
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import { site } from '../config/site';
+import { labs } from '../data/registry';
+import { withBase } from '../lib/url';
+
+const ext = { target: '_blank', rel: 'noopener' };
+const columns = [
+  { title: 'Product', links: [
+    { label: 'Explore Tools', href: withBase('/#tools') },
+    { label: 'Labs', href: withBase('/#labs') },
+    { label: 'Featured', href: withBase('/#featured') },
+    { label: 'Recently added', href: withBase('/#recent') },
+  ] },
+  { title: 'Labs', links: labs.slice(0, 6).map((l) => ({ label: l.name, href: withBase(`/labs/${l.id}/`) })) },
+  { title: 'Open Source', links: [
+    { label: 'GitHub', href: site.github.orgUrl, ext: true },
+    { label: 'Documentation', href: site.github.docs, ext: true },
+    { label: 'Contribute', href: site.github.contributing, ext: true },
+    { label: 'Suggest a tool', href: site.github.suggestTool, ext: true },
+  ] },
+  { title: 'Company', links: [
+    { label: 'About', href: withBase('/about/') },
+    { label: 'Contact', href: site.contactUrl, ext: true },
+    { label: 'Privacy Policy', href: withBase('/privacy/') },
+    { label: 'Terms of Use', href: withBase('/terms/') },
+  ] },
+];
+---
+<footer class="border-t border-line bg-bg-2/50">
+  <div class="container-x grid gap-12 py-16 lg:grid-cols-[1.3fr_2fr]">
+    <div class="max-w-sm">
+      <a href={withBase('/')} aria-label={`${site.name} home`} class="inline-block rounded-lg"><Logo /></a>
+      <p class="mt-4 text-sm leading-relaxed text-fg-2">{site.description}</p>
+      <div class="mt-5 flex gap-1">
+        <a href={site.github.orgUrl} {...ext} class="icon-btn border border-line" aria-label="GitHub"><Icon name="github" class="size-[18px]" /></a>
+        <button type="button" data-open-search class="icon-btn border border-line" aria-label="Search tools"><Icon name="search" class="size-[18px]" /></button>
+      </div>
+    </div>
+    <nav aria-label="Footer" class="grid grid-cols-2 gap-8 sm:grid-cols-4">
+      {columns.map((c) => (
+        <div>
+          <h2 class="font-mono text-xs uppercase tracking-wider text-fg-3">{c.title}</h2>
+          <ul class="mt-4 space-y-2.5">
+            {c.links.map((l: { label: string; href: string; ext?: boolean }) => (
+              <li><a href={l.href} {...(l.ext ? ext : {})} class="text-sm text-fg-2 transition-colors hover:text-fg">{l.label}</a></li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  </div>
+  <div class="border-t border-line">
+    <div class="container-x flex flex-col gap-2 py-6 text-xs text-fg-3 sm:flex-row sm:items-center sm:justify-between">
+      <p>© 2026 TheLabStack.ai. All rights reserved.</p>
+      <p class="flex items-center gap-1.5 font-mono">Made with curiosity and code<span class="text-accent">_</span></p>
+    </div>
+  </div>
+</footer>

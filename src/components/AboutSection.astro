@@ -1,0 +1,33 @@
+---
+import Icon from './Icon.astro';
+import SectionHeading from './SectionHeading.astro';
+import { withBase } from '../lib/url';
+
+const principles = [
+  { icon: 'flask-conical', color: 'green', title: 'Practical first', text: 'Every tool solves a real, everyday engineering problem — no demos for the sake of demos.' },
+  { icon: 'git-fork', color: 'blue', title: 'Open by default', text: 'Source code, roadmap and issues live in public repositories anyone can read and improve.' },
+  { icon: 'shield-check', color: 'violet', title: 'Honest about data', text: 'Each tool states whether it processes files in your browser or on a server. No hidden tracking.' },
+  { icon: 'layers', color: 'amber', title: 'Independent Labs', text: 'Labs ship on their own subdomains and release cycles, so one experiment never blocks another.' },
+];
+---
+<section id="about" class="scroll-mt-20 py-20 md:py-28" aria-labelledby="about-title">
+  <div class="container-x grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+    <div>
+      <SectionHeading id="about-title" eyebrow="About" title="An independent engineering playground." />
+      <div class="mt-6 space-y-4 text-[1.0625rem] leading-relaxed text-fg-2">
+        <p>TheLabStack is an independent engineering playground built around a simple idea: <span class="text-fg">useful tools should be accessible to everyone.</span></p>
+        <p>From AI experiments and document utilities to developer productivity and infrastructure automation, our goal is to build practical software, share it openly and continuously improve it.</p>
+      </div>
+      <a href={withBase('/about/')} class="btn btn-ghost btn-sm mt-8">Read more about the project <Icon name="arrow-right" class="size-4" /></a>
+    </div>
+    <ul class="grid gap-4 sm:grid-cols-2">
+      {principles.map((p) => (
+        <li class="card p-5 list-none" data-color={p.color}>
+          <span class="lab-chip size-10"><Icon name={p.icon} class="size-5" /></span>
+          <h3 class="mt-4 font-display text-base font-semibold text-fg">{p.title}</h3>
+          <p class="mt-1.5 text-sm leading-relaxed text-fg-2">{p.text}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

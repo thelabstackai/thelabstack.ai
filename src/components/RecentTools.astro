@@ -1,0 +1,33 @@
+---
+import Icon from './Icon.astro';
+import SectionHeading from './SectionHeading.astro';
+import { recentTools } from '../data/registry';
+import { withBase } from '../lib/url';
+
+const fmt = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+---
+{recentTools.length > 0 && (
+<section id="recent" class="scroll-mt-20 py-20 md:py-28" aria-labelledby="recent-title">
+  <div class="container-x grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+    <SectionHeading id="recent-title" eyebrow="Changelog" title="Recently added." lead="The newest entries in the registry, newest first. Tools appear here as soon as they're registered — live ones link straight to the app." />
+    <ol class="relative border-l border-line pl-0">
+      {recentTools.map((t) => (
+        <li data-color={t.lab.color} class="group relative -ml-px border-l border-transparent py-1 pl-6 hover:border-[var(--lab)]">
+          <span aria-hidden="true" class="absolute -left-[5px] top-6 size-[9px] rounded-full border-2 border-bg bg-[var(--lab)]"></span>
+          <a href={t.available ? t.url : withBase(`/labs/${t.category}/#tool-${t.id}`)} rel={t.available ? 'noopener' : undefined} class="flex items-center gap-4 rounded-xl p-3 transition-colors hover:bg-card">
+            <span class="lab-chip size-10 shrink-0"><Icon name={t.icon} class="size-5" /></span>
+            <span class="min-w-0 flex-1">
+              <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span class="font-medium text-fg">{t.name}</span>
+                {t.available ? (t.status === 'beta' ? <span class="badge badge-beta">Beta</span> : <span class="badge badge-live">Live</span>) : <span class="badge badge-soon">Coming soon</span>}
+              </span>
+              <span class="mt-0.5 block truncate text-sm text-fg-2">{t.description}</span>
+            </span>
+            <time datetime={t.addedDate} class="hidden shrink-0 font-mono text-xs text-fg-3 sm:block">{fmt.format(new Date(t.addedDate))}</time>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+)}

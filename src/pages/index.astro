@@ -1,0 +1,36 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import Hero from '../components/Hero.astro';
+import LabsGrid from '../components/LabsGrid.astro';
+import FeaturedTools from '../components/FeaturedTools.astro';
+import ExploreTools from '../components/ExploreTools.astro';
+import RecentTools from '../components/RecentTools.astro';
+import PrivacyNote from '../components/PrivacyNote.astro';
+import OpenSource from '../components/OpenSource.astro';
+import AboutSection from '../components/AboutSection.astro';
+import { site } from '../config/site';
+import { labs } from '../data/registry';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'TheLabStack Labs',
+  itemListElement: labs.map((l, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: l.name,
+    url: new URL(`/labs/${l.id}/`, site.url).href,
+  })),
+};
+---
+<MainLayout path="/" jsonLd={jsonLd}>
+  <Hero />
+  <LabsGrid />
+  <FeaturedTools />
+  <ExploreTools />
+  <RecentTools />
+  <PrivacyNote />
+  <div class="h-14 md:h-20"></div>
+  <OpenSource />
+  <AboutSection />
+</MainLayout>

@@ -1,0 +1,314 @@
+---
+/**
+ * Global command palette. Searches the local registry (embedded at build time) — no external API.
+ * Open: ⌘K / Ctrl+K, "/" or any element with [data-open-search]. Navigate: ↑ ↓ Enter. Close: Esc.
+ */
+import Icon from './Icon.astro';
+import { searchIndex, featuredTools } from '../data/registry';
+import { site } from '../config/site';
+
+const payload = {
+  ...searchIndex,
+  featured: featuredTools.map((t) => t.id),
+  base: import.meta.env.BASE_URL.replace(/\/$/, ''),
+  suggestUrl: site.github.suggestTool,
+};
+---
+<dialog id="search-dialog" class="search-dialog" aria-label="Search tools">
+  <div class="flex max-h-[min(640px,calc(100dvh-2rem))] flex-col overflow-hidden rounded-2xl border border-line-strong bg-elevated shadow-2xl">
+    <div class="flex items-center gap-3 border-b border-line px-4">
+      <Icon name="search" class="size-5 text-fg-3" />
+      <input
+        id="search-input"
+        type="search"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="search-results"
+        aria-autocomplete="list"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Search tools, utilities, experiments..."
+        class="h-14 w-full bg-transparent text-base text-fg outline-none placeholder:text-fg-3 [&::-webkit-search-cancel-button]:hidden"
+      />
+      <button type="button" class="kbd cursor-pointer !h-6 !px-1.5" data-close-search aria-label="Close search">esc</button>
+    </div>
+    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2" id="search-scroll">
+      <ul id="search-results" role="listbox" aria-label="Search results" class="flex flex-col gap-0.5"></ul>
+      <div id="search-empty" class="hidden px-6 py-12 text-center">
+        <div class="lab-chip mx-auto mb-4 size-12" data-color="indigo"><Icon name="flask-conical" class="size-6" /></div>
+        <p class="font-medium text-fg">No tools match “<span id="search-empty-q"></span>”</p>
+        <p class="mt-1.5 text-sm text-fg-2">Try a broader term like <button type="button" class="text-accent hover:underline" data-q="pdf">pdf</button>, <button type="button" class="text-accent hover:underline" data-q="json">json</button> or <button type="button" class="text-accent hover:underline" data-q="docker">docker</button>.</p>
+        <a id="search-suggest" href={site.github.suggestTool} target="_blank" rel="noopener" class="btn btn-ghost btn-sm mt-5"><Icon name="lightbulb" class="size-4" />Suggest this tool on GitHub</a>
+      </div>
+    </div>
+    <div class="hidden items-center gap-4 border-t border-line px-4 py-2.5 text-xs text-fg-3 sm:flex">
+      <span class="flex items-center gap-1.5"><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span class="flex items-center gap-1.5"><kbd class="kbd"><Icon name="corner-down-left" class="size-3" /></kbd> open</span>
+      <span class="flex items-center gap-1.5"><kbd class="kbd">esc</kbd> close</span>
+      <span class="ml-auto font-mono" id="search-count"></span>
+    </div>
+  </div>
+</dialog>
+<script id="search-data" type="application/json" set:html={JSON.stringify(payload).replace(/</g, '\\u003c')} />
+
+<style>
+  .search-dialog {
+    width: min(680px, calc(100vw - 1.5rem));
+    max-width: none;
+    margin: 10vh auto auto;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    overflow: visible;
+  }
+  .search-dialog::backdrop { background: rgb(5 8 13 / 0.6); backdrop-filter: blur(4px); }
+  .search-dialog[open] { animation: palette-in 0.16s ease-out; }
+  @keyframes palette-in { from { opacity: 0; transform: translateY(-6px) scale(0.985); } }
+  @media (max-width: 640px) { .search-dialog { margin-top: 0.75rem; } }
+  :global(.search-item[aria-selected='true']) { background: var(--card); box-shadow: inset 0 0 0 1px var(--border); }
+  :global(.search-item mark) { background: none; color: var(--accent); }
+</style>
+
+<script>
+  type LabEntry = { id: string; name: string; icon: string; color: string; status: string };
+  type ToolEntry = { id: string; name: string; description: string; category: string; tags: string[]; icon: string; status: string; url?: string };
+  type Data = { labs: LabEntry[]; tools: ToolEntry[]; featured: string[]; base: string; suggestUrl: string };
+  type Item =
+    | { kind: 'tool'; tool: ToolEntry; lab: LabEntry; score: number }
+    | { kind: 'lab'; lab: LabEntry; count: number };
+
+  const data: Data = JSON.parse(document.getElementById('search-data')!.textContent!);
+  const labsById = new Map(data.labs.map((l) => [l.id, l]));
+  const labCount = new Map<string, number>();
+  data.tools.forEach((t) => labCount.set(t.category, (labCount.get(t.category) ?? 0) + 1));
+
+  const dialog = document.getElementById('search-dialog') as HTMLDialogElement;
+  const input = document.getElementById('search-input') as HTMLInputElement;
+  const list = document.getElementById('search-results') as HTMLUListElement;
+  const empty = document.getElementById('search-empty')!;
+  const emptyQ = document.getElementById('search-empty-q')!;
+  const suggest = document.getElementById('search-suggest') as HTMLAnchorElement;
+  const count = document.getElementById('search-count')!;
+
+  let items: Item[] = [];
+  let active = 0;
+
+  const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
+  // Pre-normalise once.
+  const prepared = data.tools.map((t) => {
+    const lab = labsById.get(t.category)!;
+    return {
+      t,
+      lab,
+      name: norm(t.name),
+      words: norm(t.name).split(/[^a-z0-9]+/),
+      tags: t.tags.map(norm),
+      labText: norm(`${lab.name} ${t.category}`),
+      desc: norm(t.description),
+    };
+  });
+
+  function isSubsequence(q: string, s: string) {
+    let i = 0;
+    for (const c of s) if (c === q[i]) i++;
+    return i === q.length;
+  }
+
+  function scoreToken(p: (typeof prepared)[number], tok: string): number {
+    if (p.words.some((w) => w.startsWith(tok))) return 30;
+    if (p.name.includes(tok)) return 20;
+    if (p.tags.some((g) => g.startsWith(tok))) return 15;
+    if (p.labText.includes(tok)) return 10;
+    if (p.tags.some((g) => g.includes(tok))) return 8;
+    if (p.desc.includes(tok)) return 5;
+    if (tok.length > 2 && isSubsequence(tok, p.name.replace(/\s/g, ''))) return 2;
+    return 0;
+  }
+
+  function search(q: string): Item[] {
+    const nq = norm(q.trim());
+    if (!nq) {
+      const featured = data.featured
+        .map((id) => prepared.find((p) => p.t.id === id))
+        .filter(Boolean)
+        .map((p) => ({ kind: 'tool' as const, tool: p!.t, lab: p!.lab, score: 0 }));
+      const labs = data.labs.map((lab) => ({ kind: 'lab' as const, lab, count: labCount.get(lab.id) ?? 0 }));
+      return [...featured, ...labs];
+    }
+    const tokens = nq.split(/\s+/).filter(Boolean);
+    const tools: Item[] = [];
+    for (const p of prepared) {
+      let score = 0;
+      for (const tok of tokens) {
+        const s = scoreToken(p, tok);
+        if (!s) { score = 0; break; }
+        score += s;
+      }
+      if (!score) continue;
+      if (p.name === nq) score += 100;
+      else if (p.name.startsWith(nq)) score += 50;
+      if (p.t.url) score += 3;
+      tools.push({ kind: 'tool', tool: p.t, lab: p.lab, score });
+    }
+    tools.sort((a, b) => (b as any).score - (a as any).score || (a as any).tool.name.localeCompare((b as any).tool.name));
+    const labs: Item[] = data.labs
+      .filter((l) => norm(l.name).includes(nq) || l.id === nq)
+      .map((lab) => ({ kind: 'lab', lab, count: labCount.get(lab.id) ?? 0 }));
+    return [...tools.slice(0, 50), ...labs];
+  }
+
+  const svgIcon = (name: string, cls: string) => {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', `icon ${cls}`);
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS(NS, 'use');
+    use.setAttribute('href', `#i-${name}`);
+    svg.append(use);
+    return svg;
+  };
+
+  function highlight(text: string, q: string) {
+    const frag = document.createDocumentFragment();
+    const i = q ? norm(text).indexOf(norm(q.trim())) : -1;
+    if (i < 0 || !q.trim()) { frag.append(text); return frag; }
+    const mark = document.createElement('mark');
+    mark.textContent = text.slice(i, i + q.trim().length);
+    frag.append(text.slice(0, i), mark, text.slice(i + q.trim().length));
+    return frag;
+  }
+
+  const el = (tag: string, cls: string, text?: string) => {
+    const e = document.createElement(tag);
+    e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+
+  function hrefFor(item: Item) {
+    if (item.kind === 'lab') return `${data.base}/labs/${item.lab.id}/`;
+    return item.tool.url ?? `${data.base}/labs/${item.tool.category}/#tool-${item.tool.id}`;
+  }
+
+  function render() {
+    const q = input.value;
+    items = search(q);
+    active = 0;
+    list.replaceChildren();
+    const showEmpty = items.length === 0;
+    empty.classList.toggle('hidden', !showEmpty);
+    list.classList.toggle('hidden', showEmpty);
+    if (showEmpty) {
+      emptyQ.textContent = q.trim();
+      suggest.href = `${data.suggestUrl}&title=${encodeURIComponent(`[Tool suggestion]: ${q.trim()}`)}`;
+    }
+    const toolHits = items.filter((i) => i.kind === 'tool').length;
+    count.textContent = q.trim() ? `${toolHits} tool${toolHits === 1 ? '' : 's'}` : `${data.tools.length} tools · ${data.labs.length} labs`;
+
+    let lastGroup = '';
+    items.forEach((item, idx) => {
+      const group = !q.trim() ? (item.kind === 'tool' ? 'Featured' : 'Labs') : item.kind === 'tool' ? 'Tools' : 'Labs';
+      if (group !== lastGroup) {
+        const h = el('li', 'px-3 pb-1.5 pt-3 font-mono text-[0.6875rem] uppercase tracking-wider text-fg-3', group);
+        h.setAttribute('role', 'presentation');
+        list.append(h);
+        lastGroup = group;
+      }
+      const li = el('li', 'search-item flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5');
+      li.id = `search-opt-${idx}`;
+      li.setAttribute('role', 'option');
+      li.dataset.idx = String(idx);
+      const chip = el('span', 'lab-chip size-9 shrink-0');
+      chip.dataset.color = item.lab.color;
+      const body = el('span', 'min-w-0 flex-1');
+      const title = el('span', 'block truncate text-[0.9375rem] font-medium text-fg');
+      const meta = el('span', 'block truncate text-[0.8125rem] text-fg-2');
+      const right = el('span', 'flex shrink-0 items-center gap-2');
+
+      if (item.kind === 'tool') {
+        chip.append(svgIcon(item.tool.icon, 'size-[18px]'));
+        title.append(highlight(item.tool.name, q));
+        meta.textContent = item.tool.description;
+        right.append(el('span', 'hidden font-mono text-[0.6875rem] text-fg-3 sm:inline', item.lab.name));
+        const st = item.tool.status;
+        if (!item.tool.url) right.append(el('span', st === 'disabled' ? 'badge badge-off' : 'badge badge-soon', st === 'disabled' ? 'Unavailable' : 'Soon'));
+        else if (st === 'beta') right.append(el('span', 'badge badge-beta', 'Beta'));
+        else right.append(svgIcon('arrow-up-right', 'size-4 text-fg-3'));
+      } else {
+        chip.append(svgIcon(item.lab.icon, 'size-[18px]'));
+        title.textContent = item.lab.name;
+        meta.textContent = `${item.count} tool${item.count === 1 ? '' : 's'} in the registry`;
+        right.append(svgIcon('arrow-right', 'size-4 text-fg-3'));
+      }
+      body.append(title, meta);
+      li.append(chip, body, right);
+      list.append(li);
+    });
+    setActive(0);
+  }
+
+  function setActive(i: number) {
+    const opts = list.querySelectorAll<HTMLElement>('[role="option"]');
+    if (!opts.length) { input.removeAttribute('aria-activedescendant'); return; }
+    active = (i + opts.length) % opts.length;
+    opts.forEach((o, n) => o.setAttribute('aria-selected', String(n === active)));
+    const cur = opts[active];
+    input.setAttribute('aria-activedescendant', cur.id);
+    cur.scrollIntoView({ block: 'nearest' });
+  }
+
+  function go(idx: number, newTab = false) {
+    const item = items[idx];
+    if (!item) return;
+    const href = hrefFor(item);
+    if (newTab) { window.open(href, '_blank', 'noopener'); return; }
+    dialog.close();
+    window.location.href = href;
+  }
+
+  function open(q = '') {
+    if (dialog.open) return;
+    input.value = q;
+    render();
+    dialog.showModal();
+    input.focus();
+  }
+
+  input.addEventListener('input', render);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+    else if (e.key === 'Home' && e.ctrlKey) { e.preventDefault(); setActive(0); }
+    else if (e.key === 'Enter') { e.preventDefault(); go(active, e.metaKey || e.ctrlKey); }
+  });
+  list.addEventListener('pointermove', (e) => {
+    const li = (e.target as Element).closest<HTMLElement>('[role="option"]');
+    if (li && Number(li.dataset.idx) !== active) setActive(Number(li.dataset.idx));
+  });
+  list.addEventListener('click', (e) => {
+    const li = (e.target as Element).closest<HTMLElement>('[role="option"]');
+    if (li) go(Number(li.dataset.idx), e.metaKey || e.ctrlKey);
+  });
+  empty.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-q]');
+    if (b) { input.value = b.dataset.q!; render(); input.focus(); }
+  });
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  document.querySelector('[data-close-search]')?.addEventListener('click', () => dialog.close());
+
+  document.addEventListener('click', (e) => {
+    const trigger = (e.target as Element).closest<HTMLElement>('[data-open-search]');
+    if (trigger) { e.preventDefault(); open(trigger.dataset.query ?? ''); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      dialog.open ? dialog.close() : open();
+      return;
+    }
+    const t = e.target as HTMLElement;
+    const typing = t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+    if (e.key === '/' && !typing && !dialog.open) { e.preventDefault(); open(); }
+  });
+</script>

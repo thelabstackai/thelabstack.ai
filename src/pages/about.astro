@@ -1,0 +1,70 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import Icon from '../components/Icon.astro';
+import { site } from '../config/site';
+import { totals } from '../data/registry';
+import { withBase } from '../lib/url';
+
+const steps = [
+  { n: '01', title: 'Build', text: 'Start from a real problem we hit while engineering, and turn it into a focused tool.' },
+  { n: '02', title: 'Experiment', text: 'Ship it in its Lab, often as a beta, and learn from how it’s actually used.' },
+  { n: '03', title: 'Share', text: 'Publish the source, document it, and invite the community to improve it.' },
+];
+---
+<MainLayout title="About" description="TheLabStack is an independent engineering playground built around a simple idea: useful tools should be accessible to everyone." path="/about/">
+  <section class="relative isolate overflow-hidden border-b border-line">
+    <div aria-hidden="true" class="bg-grid absolute inset-0 -z-10"></div>
+    <div class="container-x max-w-4xl py-16 md:py-24">
+      <span class="eyebrow"><span class="size-1.5 rounded-full bg-accent"></span>About</span>
+      <h1 class="mt-4 text-4xl font-semibold leading-tight md:text-6xl">Useful tools should be <span class="text-gradient">accessible to everyone.</span></h1>
+      <div class="mt-8 space-y-5 text-lg leading-relaxed text-fg-2">
+        <p>TheLabStack is an independent engineering playground built around a simple idea: useful tools should be accessible to everyone.</p>
+        <p>From AI experiments and document utilities to developer productivity and infrastructure automation, our goal is to build practical software, share it openly and continuously improve it.</p>
+        <p>The project is organised into <span class="text-fg">{totals.labs} Labs</span> — independent applications, each with its own repository, release cycle and subdomain. This site is the index that ties them together.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="container-x py-16 md:py-24" aria-labelledby="how">
+    <h2 id="how" class="section-title">How the lab works</h2>
+    <ol class="mt-10 grid gap-4 md:grid-cols-3">
+      {steps.map((s) => (
+        <li class="card p-6">
+          <span class="font-mono text-sm text-accent">{s.n}</span>
+          <h3 class="mt-3 font-display text-xl font-semibold">{s.title}</h3>
+          <p class="mt-2 text-fg-2">{s.text}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="border-t border-line bg-bg-2/50 py-16 md:py-24" aria-labelledby="commit">
+    <div class="container-x grid gap-10 lg:grid-cols-2">
+      <div>
+        <h2 id="commit" class="section-title">What we commit to</h2>
+        <p class="section-lead mt-4">Simple rules we hold every Lab to.</p>
+      </div>
+      <ul class="space-y-4">
+        {[
+          ['shield-check', 'Honest status', 'A tool is only listed as live when it is deployed and working. Everything else is clearly marked as coming soon.'],
+          ['hard-drive', 'Clear data handling', 'Every tool says whether it processes your files in the browser or on a server — never one claim for the other.'],
+          ['git-fork', 'Open source', 'Code lives in public repositories under open licences. Issues and ideas are welcome.'],
+          ['heart', 'No tracking', 'This portal has no analytics, ads or tracking cookies.'],
+        ].map(([icon, title, text]) => (
+          <li class="flex gap-4">
+            <span class="lab-chip size-10 shrink-0" data-color="green"><Icon name={icon} class="size-5" /></span>
+            <div><h3 class="font-medium text-fg">{title}</h3><p class="mt-1 text-sm leading-relaxed text-fg-2">{text}</p></div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="container-x py-16 text-center md:py-24">
+    <h2 class="section-title">Come build with us.</h2>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <a href={withBase('/#tools')} class="btn btn-primary">Explore Tools <Icon name="arrow-right" class="size-4" /></a>
+      <a href={site.github.orgUrl} target="_blank" rel="noopener" class="btn btn-ghost"><Icon name="github" class="size-4" />Explore on GitHub</a>
+    </div>
+  </section>
+</MainLayout>

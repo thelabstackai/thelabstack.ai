@@ -1,0 +1,7 @@
+---
+import { iconInner, UI_ICONS } from '../lib/icons';
+import { registryIcons } from '../data/registry';
+const names = [...new Set([...UI_ICONS, ...registryIcons])];
+const symbols = names.map((n) => `<symbol id="i-${n}" viewBox="0 0 24 24">${iconInner(n)}</symbol>`).join('');
+---
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" set:html={symbols} />

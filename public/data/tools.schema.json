@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thelabstack.ai/data/tools.schema.json",
+  "title": "TheLabStack tool registry",
+  "description": "Editor hints for tools.json. The authoritative validation runs at build time (src/data/registry.ts).",
+  "type": "object",
+  "required": ["labs", "tools"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "type": "integer" },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "showComingSoon": { "type": "boolean", "default": true, "description": "List tools that are not deployed yet." },
+        "newBadgeDays": { "type": "integer", "minimum": 0, "default": 30, "description": "Live tools added within this many days get a New badge." },
+        "recentLimit": { "type": "integer", "minimum": 1, "default": 6 },
+        "featuredLimit": { "type": "integer", "minimum": 1, "default": 6 }
+      },
+      "additionalProperties": false
+    },
+    "labs": { "type": "array", "items": { "$ref": "#/$defs/lab" } },
+    "tools": { "type": "array", "items": { "$ref": "#/$defs/tool" } }
+  },
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "color": { "enum": ["green", "blue", "violet", "red", "orange", "amber", "cyan", "pink", "teal", "indigo", "sky", "rose", "lime"] },
+    "lab": {
+      "type": "object",
+      "required": ["id", "name", "slug", "description", "icon"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "name": { "type": "string" },
+        "slug": { "$ref": "#/$defs/slug" },
+        "tagline": { "type": "string" },
+        "description": { "type": "string" },
+        "url": { "type": "string", "format": "uri", "description": "Lab subdomain. Linked only when status is active or beta." },
+        "repo": { "type": "string", "format": "uri", "description": "Source repository. Only add once the repository exists." },
+        "icon": { "type": "string", "description": "Lucide icon name in kebab-case, e.g. file-text. See https://lucide.dev/icons" },
+        "color": { "$ref": "#/$defs/color" },
+        "status": { "enum": ["active", "beta", "planned"] }
+      },
+      "additionalProperties": false
+    },
+    "tool": {
+      "type": "object",
+      "required": ["id", "name", "description", "category", "addedDate"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "$ref": "#/$defs/slug", "description": "The id of the lab this tool belongs to." },
+        "url": { "type": "string", "format": "uri", "description": "Required when status is active or beta." },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "icon": { "type": "string", "description": "Lucide icon name in kebab-case." },
+        "status": { "enum": ["active", "beta", "coming-soon", "disabled", "hidden"] },
+        "featured": { "type": "boolean" },
+        "addedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "badge": { "enum": ["new", "popular"] },
+        "preview": { "type": "string", "description": "Screenshot path under /public, e.g. /images/tools/compress-pdf.webp" },
+        "processing": { "enum": ["browser", "server", "hybrid"], "description": "Where user files/data are processed. Declare only what is true." }
+      },
+      "additionalProperties": false
+    }
+  }
+}

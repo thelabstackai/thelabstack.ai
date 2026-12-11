@@ -1,0 +1,23 @@
+---
+import Icon from './Icon.astro';
+---
+<button type="button" class="icon-btn" data-theme-toggle aria-label="Switch to light theme" title="Toggle theme">
+  <Icon name="sun" class="hidden size-[18px] dark:block" />
+  <Icon name="moon" class="block size-[18px] dark:hidden" />
+</button>
+<script>
+  const root = document.documentElement;
+  const sync = () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((b) => b.setAttribute('aria-label', `Switch to ${next} theme`));
+  };
+  sync();
+  document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      root.dataset.theme = next;
+      try { localStorage.setItem('theme', next); } catch {}
+      sync();
+    }),
+  );
+</script>
