@@ -1,0 +1,269 @@
+---
+import PdfToolLayout from '../../../layouts/PdfToolLayout.astro';
+import DropZone from '../../../components/pdf/DropZone.astro';
+---
+<PdfToolLayout
+  slug="pdf-to-word"
+  name="PDF to Word"
+  description="Convert a PDF into an editable Word document (.docx) in your browser. Keeps paragraphs, headings, bold and italic text. No upload, no sign-up."
+  icon="file-text"
+  heading="Convert PDF to Word"
+  lead="Turn a PDF into an editable .docx with its paragraphs, headings, bold and italic text. Opens in Word, Pages, Google Docs and LibreOffice."
+  steps={[
+    ['Open a PDF', 'Drop a PDF on the page or click the tray to choose one.'],
+    ['Choose a mode', 'Editable text rebuilds paragraphs and headings. Exact look puts each page in as a picture.'],
+    ['Save .docx', 'Download the Word file and edit it in any word processor.'],
+  ]}
+  pdflib={false}
+>
+  <DropZone title="Drop a PDF here" hint="or click to choose a file" accept="application/pdf,.pdf" />
+
+  <div id="pt-work" hidden>
+    <div class="pt-file">
+      <span class="pt-ficon">PDF</span>
+      <div><div class="pt-fname" id="pt-fname"></div><div class="pt-fmeta" id="pt-fmeta"></div></div>
+    </div>
+
+    <div class="pt-bar">
+      <fieldset class="pt-choices">
+        <legend>Conversion</legend>
+        <label class="pt-choice"><input type="radio" name="pt-mode" value="text" checked /><b>Editable text</b><span>Paragraphs, headings, bold and italic you can edit. Scanned pages are added as pictures.</span></label>
+        <label class="pt-choice"><input type="radio" name="pt-mode" value="pictures" /><b>Exact look</b><span>Each page becomes a picture in the document. Looks identical, but the text can’t be edited.</span></label>
+      </fieldset>
+      <label class="pt-wide">File name<input type="text" id="pt-out" spellcheck="false" /></label>
+      <p class="pt-hint pt-wide">Tables, columns and complex layouts come through as plain paragraphs, and photos on text pages aren’t copied (use Exact look to keep them). Scanned pages have no text to extract (that needs OCR), so they’re kept as pictures.</p>
+      <div class="pt-btns">
+        <button type="button" class="pt-ghost" id="pt-reset">Choose another PDF</button>
+        <button type="button" class="pt-go" id="pt-go">Convert to Word</button>
+      </div>
+    </div>
+  </div>
+  <div class="pt-progress" id="pt-progress" hidden><div></div></div>
+  <div class="pt-status" id="pt-status" role="status" aria-live="polite"></div>
+</PdfToolLayout>
+
+<script>
+  import { byId, canvasBlob, isPdf, openPdf, progressBar, renderAtScale, saveBlob, setupDrop, size, statusLine, stem, tick } from '../../../lib/pdf-tools/client';
+  import { buildDocx, type Block, type Run } from '../../../lib/pdf-tools/docx';
+
+  const say = statusLine(byId('pt-status'));
+  const progress = progressBar(byId('pt-progress'));
+  const drop = byId('pt-drop');
+  const work = byId('pt-work');
+  const go = byId<HTMLButtonElement>('pt-go');
+  const out = byId<HTMLInputElement>('pt-out');
+
+  let file: File | null = null;
+  let bytes: Uint8Array | null = null;
+
+  async function load(files: File[]) {
+    const f = files.find(isPdf);
+    if (!f) { say(files.length ? 'That isn’t a PDF. Choose a .pdf file.' : '', !!files.length); return; }
+    say('Opening…');
+    try {
+      const data = new Uint8Array(await f.arrayBuffer());
+      const d = await openPdf(data.slice());
+      const n = d.numPages;
+      d.destroy();
+      file = f; bytes = data;
+      byId('pt-fname').textContent = f.name;
+      byId('pt-fmeta').textContent = `${n} page${n === 1 ? '' : 's'} · ${size(f.size)}`;
+      out.value = stem(f.name);
+      drop.classList.add('compact');
+      work.hidden = false;
+      say('');
+    } catch (e) {
+      say((e as Error).message, true);
+    }
+  }
+
+  interface Piece { text: string; x: number; y: number; w: number; size: number; bold: boolean; italic: boolean }
+  interface Line { y: number; x: number; right: number; size: number; runs: Run[]; text: string }
+
+  /** Text pieces of one page in content order, with font size and bold/italic from the embedded font name. */
+  async function pagePieces(page: any): Promise<Piece[]> {
+    const tc = await page.getTextContent();
+    // Loading the operator list makes PDF.js resolve the fonts, so their real names (e.g. "Arial-BoldMT") are known.
+    await page.getOperatorList();
+    const fontInfo = new Map<string, { bold: boolean; italic: boolean }>();
+    const info = (id: string) => {
+      let f = fontInfo.get(id);
+      if (f) return f;
+      let fname = tc.styles?.[id]?.fontFamily ?? '';
+      let font: any = null;
+      try { if (page.commonObjs.has(id)) font = page.commonObjs.get(id); } catch { /* not loaded */ }
+      if (font?.name) fname = `${font.name} ${fname}`;
+      f = {
+        bold: !!font?.bold || !!font?.black || /bold|black|heavy|semibold|demi/i.test(fname),
+        italic: !!font?.italic || /italic|oblique/i.test(fname),
+      };
+      fontInfo.set(id, f);
+      return f;
+    };
+    const pieces: Piece[] = [];
+    for (const it of tc.items) {
+      if (typeof it.str !== 'string' || !it.str) continue;
+      const [a, b, c, d, e, f] = it.transform as number[];
+      const sizePt = Math.hypot(c!, d!) || Math.hypot(a!, b!) || 10;
+      pieces.push({ text: it.str, x: e!, y: f!, w: it.width ?? 0, size: sizePt, ...info(it.fontName) });
+    }
+    return pieces;
+  }
+
+  /** Join pieces into lines: a new line starts when the baseline moves or the text jumps back to the left. */
+  function toLines(pieces: Piece[]): Line[] {
+    const lines: Line[] = [];
+    let cur: Line | null = null;
+    for (const p of pieces) {
+      const sameLine = cur && Math.abs(p.y - cur.y) < Math.max(cur.size, p.size) * 0.5 && p.x > cur.x - 1;
+      if (!sameLine) {
+        cur = { y: p.y, x: p.x, right: p.x + p.w, size: p.size, runs: [], text: '' };
+        lines.push(cur);
+      }
+      const line = cur!;
+      const gap = p.x - line.right;
+      let text = p.text;
+      if (line.text && gap > Math.min(line.size, p.size) * 0.2 && !/\s$/.test(line.text) && !/^\s/.test(text)) text = ` ${text}`;
+      const last = line.runs[line.runs.length - 1];
+      if (last && last.bold === p.bold && last.italic === p.italic && Math.abs((last.size ?? 0) - p.size) < 0.6) last.text += text;
+      else line.runs.push({ text, bold: p.bold, italic: p.italic, size: p.size });
+      line.text += text;
+      line.right = Math.max(line.right, p.x + p.w);
+      line.size = Math.max(line.size, p.size);
+    }
+    return lines.filter((l) => l.text.trim());
+  }
+
+  const BULLET = /^\s*([•▪◦‣●○■□–-]|\d{1,3}[.)]|[a-zA-Z][.)])\s/;
+
+  /** Group lines into paragraphs and pick heading styles relative to the document's body text size. */
+  function toBlocks(lines: Line[], bodySize: number, pageWidth: number, firstOnPage: boolean): Block[] {
+    const blocks: Block[] = [];
+    let para: { runs: Run[]; lines: Line[] } | null = null;
+    const flush = () => {
+      if (!para) return;
+      const size = Math.max(...para.lines.map((l) => l.size));
+      const text = para.runs.map((r) => r.text).join('');
+      const style = text.length < 160 && size >= bodySize * 1.55 ? 'Heading1' : text.length < 200 && size >= bodySize * 1.2 ? 'Heading2' : undefined;
+      const centered = para.lines.every((l) => {
+        const mid = (l.x + l.right) / 2;
+        return Math.abs(mid - pageWidth / 2) < pageWidth * 0.04 && l.right - l.x < pageWidth * 0.7 && l.x > pageWidth * 0.15;
+      });
+      blocks.push({ kind: 'p', runs: para.runs, style, align: centered ? 'center' : undefined, pageBreakBefore: firstOnPage && blocks.length === 0 });
+      para = null;
+    };
+    let prev: Line | null = null;
+    for (const line of lines) {
+      const newPara = !para || !prev
+        || Math.abs(line.size - prev.size) > prev.size * 0.15
+        || prev.y - line.y > prev.size * 1.75
+        || prev.y - line.y < -prev.size // moved up: new column or block
+        || BULLET.test(line.text)
+        || (/[.!?:]["”’)]?$/.test(prev.text.trim()) && prev.right - prev.x < pageWidth * 0.5);
+      if (newPara) {
+        flush();
+        para = { runs: line.runs.map((r) => ({ ...r })), lines: [line] };
+      } else {
+        const p = para!;
+        const last = p.runs[p.runs.length - 1]!;
+        if (/[a-z]-$/.test(last.text) && /^[a-z]/.test(line.text)) last.text = last.text.slice(0, -1);
+        else if (!/\s$/.test(last.text)) last.text += ' ';
+        for (const r of line.runs) {
+          const tail = p.runs[p.runs.length - 1]!;
+          if (tail.bold === r.bold && tail.italic === r.italic && Math.abs((tail.size ?? 0) - (r.size ?? 0)) < 0.6) tail.text += r.text;
+          else p.runs.push({ ...r });
+        }
+        p.lines.push(line);
+      }
+      prev = line;
+    }
+    flush();
+    return blocks;
+  }
+
+  async function pagePicture(page: any, dpi = 150) {
+    const v = page.getViewport({ scale: 1 });
+    const canvas = await renderAtScale(page, dpi / 72);
+    const jpeg = new Uint8Array(await (await canvasBlob(canvas, 'image/jpeg', 0.85)).arrayBuffer());
+    canvas.width = canvas.height = 0;
+    return { jpeg, widthPt: v.width, heightPt: v.height };
+  }
+
+  go.addEventListener('click', async () => {
+    if (!bytes || !file) return;
+    const pictures = document.querySelector<HTMLInputElement>('input[name="pt-mode"]:checked')?.value === 'pictures';
+    go.disabled = true;
+    try {
+      const doc = await openPdf(bytes.slice());
+      const n = doc.numPages;
+      const first = (await doc.getPage(1)).getViewport({ scale: 1 });
+      const blocks: Block[] = [];
+      let scanned = 0;
+
+      if (pictures) {
+        for (let p = 1; p <= n; p++) {
+          say(`Adding page ${p} of ${n}…`);
+          progress(p / n);
+          const page = await doc.getPage(p);
+          blocks.push({ kind: 'image', ...(await pagePicture(page)), pageBreakBefore: p > 1 });
+          page.cleanup();
+          await tick();
+        }
+      } else {
+        // Pass 1: read every page's text, and find the body text size (the size most characters use).
+        const perPage: { lines: Line[]; width: number }[] = [];
+        const sizeChars = new Map<number, number>();
+        for (let p = 1; p <= n; p++) {
+          say(`Reading page ${p} of ${n}…`);
+          progress((p / n) * 0.7);
+          const page = await doc.getPage(p);
+          const lines = toLines(await pagePieces(page));
+          for (const l of lines) for (const r of l.runs) {
+            const k = Math.round((r.size ?? 0) * 2) / 2;
+            sizeChars.set(k, (sizeChars.get(k) ?? 0) + r.text.length);
+          }
+          perPage.push({ lines, width: page.getViewport({ scale: 1 }).width });
+          page.cleanup();
+          await tick();
+        }
+        const bodySize = [...sizeChars.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || 11;
+        // Pass 2: build paragraphs; pages without text (scans) become pictures.
+        for (let p = 1; p <= n; p++) {
+          progress(0.7 + (p / n) * 0.3);
+          const { lines, width } = perPage[p - 1]!;
+          const chars = lines.reduce((s, l) => s + l.text.trim().length, 0);
+          if (chars < 15) {
+            say(`Page ${p} has no text layer; adding it as a picture…`);
+            const page = await doc.getPage(p);
+            blocks.push({ kind: 'image', ...(await pagePicture(page)), pageBreakBefore: p > 1 });
+            page.cleanup();
+            scanned++;
+          } else {
+            blocks.push(...toBlocks(lines, bodySize, width, p > 1));
+          }
+          await tick();
+        }
+      }
+      doc.destroy();
+
+      say('Writing the Word file…');
+      const docx = buildDocx(blocks, { widthPt: first.width, heightPt: first.height, marginPt: pictures ? 18 : 54 });
+      const name = `${stem(out.value || stem(file.name))}.docx`;
+      saveBlob(docx, name);
+      const note = !pictures && scanned
+        ? scanned === n
+          ? ' This PDF looks scanned (no text layer), so its pages were added as pictures. Editable text from scans needs OCR.'
+          : ` ${scanned} scanned page${scanned === 1 ? ' was' : 's were'} added as ${scanned === 1 ? 'a picture' : 'pictures'}.`
+        : '';
+      say(`Saved ${name} (${size(docx.size)}).${note}`, scanned === n && !pictures);
+    } catch (e) {
+      say((e as Error).message || 'Something went wrong while converting.', true);
+    } finally {
+      progress(null);
+      go.disabled = false;
+    }
+  });
+
+  byId('pt-reset').addEventListener('click', () => byId<HTMLInputElement>('pt-pick').click());
+  setupDrop(drop, byId<HTMLInputElement>('pt-pick'), load);
+</script>

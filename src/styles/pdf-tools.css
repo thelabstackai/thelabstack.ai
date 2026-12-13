@@ -1,0 +1,96 @@
+/* Shared UI for the in-browser PDF tools (src/layouts/PdfToolLayout.astro). Built on the site's design tokens,
+   so it follows the light/dark theme. Class prefix: pt- */
+
+.pt {
+  --pt-panel: var(--card);
+  --pt-ink: var(--text);
+  --pt-mute: var(--text-2);
+  --pt-line: var(--border);
+  --pt-acc: var(--accent);
+  --pt-acc-soft: color-mix(in srgb, var(--accent) 14%, var(--card));
+  --pt-well: var(--bg-2);
+}
+.pt [hidden] { display: none !important; }
+.pt button, .pt select, .pt input { font: inherit; color: inherit; }
+.pt button { min-height: 44px; border-radius: 10px; border: 1px solid var(--pt-line); background: var(--pt-panel); padding: 0 16px; cursor: pointer; transition: border-color .15s, background .15s, opacity .15s; white-space: nowrap; }
+.pt button:hover:not(:disabled) { border-color: var(--border-strong); }
+.pt button:disabled { opacity: .45; cursor: not-allowed; }
+.pt button:focus-visible, .pt select:focus-visible, .pt input:focus-visible, .pt-drop:focus-visible, .pt-page:focus-visible { outline: 3px solid var(--pt-acc); outline-offset: 2px; }
+
+/* drop zone */
+.pt-drop { border: 2px dashed color-mix(in srgb, var(--pt-acc) 35%, var(--pt-line)); border-radius: 18px; background: var(--glass), var(--pt-panel); padding: clamp(28px, 5vw, 56px) 20px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s, box-shadow .2s; }
+.pt-drop:hover { border-color: color-mix(in srgb, var(--pt-acc) 65%, var(--pt-line)); box-shadow: 0 0 40px -16px var(--glow); }
+.pt-drop.over { border-color: var(--pt-acc); background: var(--pt-acc-soft); box-shadow: 0 0 0 1px var(--pt-acc), 0 0 48px -10px var(--glow); }
+.pt-drop svg { width: 72px; height: 72px; margin: 0 auto 10px; color: var(--pt-ink); }
+.pt-drop strong { display: block; font-size: 22px; line-height: 1.2; font-family: var(--font-display); }
+.pt-drop span { color: var(--pt-mute); font-size: 15px; }
+.pt-drop.compact { padding: 16px 20px; }
+.pt-drop.compact svg { display: none; }
+.pt-drop.compact strong { font-size: 17px; }
+
+/* the loaded file */
+.pt-file { margin-top: 20px; display: flex; align-items: center; gap: 14px; background: var(--glass), var(--pt-panel); border: 1px solid var(--pt-line); border-radius: 14px; padding: 12px 14px; }
+.pt-file .pt-ficon { flex: none; font-size: 12px; font-weight: 700; color: var(--accent-ink); background: var(--pt-acc); padding: 6px 8px; border-radius: 6px; font-family: var(--font-mono); }
+.pt-file .pt-fname { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-file .pt-fmeta { font-size: 13px; color: var(--pt-mute); }
+.pt-file > div { min-width: 0; flex: 1; }
+
+/* options + actions bar */
+.pt-bar { margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; align-items: end; background: var(--glass), var(--pt-panel); border: 1px solid var(--pt-line); border-radius: 18px; padding: 18px; }
+.pt label { display: grid; gap: 4px; font-size: 14px; color: var(--pt-mute); }
+.pt select, .pt input[type=text] { min-height: 44px; border-radius: 10px; border: 1px solid var(--pt-line); background: var(--pt-well); color: var(--pt-ink); padding: 0 12px; font-size: 16px; width: 100%; }
+.pt-wide { grid-column: 1 / -1; }
+.pt-btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; border-top: 1px solid var(--pt-line); padding-top: 14px; }
+.pt-btns .pt-ghost { background: transparent; margin-inline-end: auto; }
+.pt .pt-go { background: var(--pt-acc); color: var(--accent-ink); border-color: var(--pt-acc); font-weight: 700; font-size: 17px; box-shadow: 0 8px 28px -10px var(--pt-acc); }
+.pt .pt-go:disabled { box-shadow: none; }
+.pt-status { margin-top: 12px; min-height: 1.6em; font-size: 15px; color: var(--pt-mute); }
+.pt-status.err { color: var(--pt-acc); }
+.pt-hint { font-size: 13px; color: var(--pt-mute); line-height: 1.5; }
+
+/* choice cards (radio) */
+.pt-choices { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; border: 0; margin: 0; padding: 0; }
+.pt-choices legend { font-size: 14px; color: var(--pt-mute); margin-bottom: 6px; }
+.pt-choice { position: relative; display: block !important; border: 1px solid var(--pt-line); border-radius: 12px; padding: 12px 14px; background: var(--pt-well); cursor: pointer; transition: border-color .15s, background .15s; }
+.pt-choice input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.pt-choice b { display: block; color: var(--pt-ink); font-size: 15px; }
+.pt-choice span { display: block; font-size: 13px; color: var(--pt-mute); margin-top: 2px; }
+.pt-choice:has(input:checked) { border-color: var(--pt-acc); background: var(--pt-acc-soft); box-shadow: inset 0 0 0 1px var(--pt-acc); }
+.pt-choice:has(input:focus-visible) { outline: 3px solid var(--pt-acc); outline-offset: 2px; }
+
+/* page / image thumbnail grid */
+.pt-tools { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pt-tools .pt-count { margin-inline-start: auto; font-size: 14px; color: var(--pt-mute); font-family: var(--font-mono); }
+.pt-grid { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px; }
+.pt-page { position: relative; display: grid; gap: 6px; justify-items: center; padding: 10px 10px 8px; border-radius: 14px; border: 1px solid var(--pt-line); background: var(--glass), var(--pt-panel); cursor: pointer; user-select: none; transition: border-color .15s, background .15s, transform .15s; }
+.pt-page:hover { border-color: var(--border-strong); }
+.pt-page .pt-thumb { width: 100%; aspect-ratio: 3 / 4; display: grid; place-items: center; overflow: hidden; border-radius: 6px; background: var(--pt-well); }
+.pt-page .pt-thumb img, .pt-page .pt-thumb canvas { max-width: 100%; max-height: 100%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); transition: transform .2s; }
+.pt-page .pt-label { font-size: 13px; color: var(--pt-mute); font-variant-numeric: tabular-nums; font-family: var(--font-mono); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-page .pt-check { position: absolute; top: 8px; left: 8px; width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--pt-line); background: var(--pt-panel); display: grid; place-items: center; }
+.pt-page .pt-check svg { width: 14px; height: 14px; opacity: 0; color: var(--accent-ink); }
+.pt-page[aria-pressed="true"] { border-color: var(--pt-acc); background: var(--pt-acc-soft); box-shadow: inset 0 0 0 1px var(--pt-acc); }
+.pt-page[aria-pressed="true"] .pt-check { background: var(--pt-acc); border-color: var(--pt-acc); }
+.pt-page[aria-pressed="true"] .pt-check svg { opacity: 1; }
+.pt-page .pt-acts { display: flex; gap: 4px; }
+.pt-page .pt-acts button { min-height: 34px; width: 34px; padding: 0; display: grid; place-items: center; border-radius: 8px; }
+.pt-page .pt-acts svg { width: 16px; height: 16px; }
+.pt-page.dragging { opacity: .45; }
+.pt-page.target { border-color: var(--pt-acc); box-shadow: -3px 0 0 var(--pt-acc); }
+.pt-page .pt-dl { min-height: 34px; padding: 0 10px; font-size: 13px; border-radius: 8px; }
+
+/* result card */
+.pt-result { margin-top: 20px; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); background: var(--glass), var(--pt-panel); border: 1px solid var(--pt-line); border-radius: 18px; padding: 18px; }
+.pt-stat { display: grid; gap: 2px; }
+.pt-stat span { font-size: 13px; color: var(--pt-mute); }
+.pt-stat b { font-size: 26px; font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+.pt-stat b.good { color: var(--ok); }
+.pt-meter { grid-column: 1 / -1; height: 10px; border-radius: 999px; background: var(--pt-well); overflow: hidden; }
+.pt-meter > div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+.pt-progress { margin-top: 12px; height: 6px; border-radius: 999px; background: var(--pt-well); overflow: hidden; }
+.pt-progress > div { height: 100%; width: 0; background: var(--pt-acc); transition: width .2s; }
+
+@media (max-width: 600px) {
+  .pt-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+  .pt-btns > button { flex: 1 1 auto; }
+}

@@ -1,0 +1,199 @@
+---
+import PdfToolLayout from '../../../layouts/PdfToolLayout.astro';
+import DropZone from '../../../components/pdf/DropZone.astro';
+---
+<PdfToolLayout
+  slug="extract-pdf-pages"
+  name="Extract PDF Pages"
+  description="Pick pages from a PDF and save them as a new PDF, or as one PDF per page. Free, private, runs in your browser."
+  icon="file-search"
+  heading="Extract pages from a PDF"
+  lead="Pick the pages you need by clicking them or typing ranges like 1-3, 8. Save them as a new PDF."
+  steps={[
+    ['Open a PDF', 'Drop a PDF on the page or click the tray to choose one.'],
+    ['Pick pages', 'Click pages to select them, or type ranges such as 1-3, 5, 9-.'],
+    ['Save', 'Get one PDF with the selected pages, or a separate PDF for each page in a ZIP.'],
+  ]}
+>
+  <DropZone title="Drop a PDF here" hint="or click to choose a file" accept="application/pdf,.pdf" />
+
+  <div id="pt-work" hidden>
+    <div class="pt-file">
+      <span class="pt-ficon">PDF</span>
+      <div><div class="pt-fname" id="pt-fname"></div><div class="pt-fmeta" id="pt-fmeta"></div></div>
+    </div>
+
+    <div class="pt-tools">
+      <button type="button" id="pt-all">Select all</button>
+      <button type="button" id="pt-none">Clear</button>
+      <button type="button" id="pt-invert">Invert</button>
+      <form id="pt-range-form" class="flex flex-1 gap-2" style="min-width: 240px">
+        <label class="sr-only" for="pt-range">Pages to select</label>
+        <input type="text" id="pt-range" placeholder="Pages, e.g. 1-3, 5" inputmode="numeric" autocomplete="off" spellcheck="false" />
+        <button type="submit">Select</button>
+      </form>
+      <span class="pt-count" id="pt-count" aria-live="polite"></span>
+    </div>
+
+    <ul class="pt-grid" id="pt-grid" aria-label="Pages. Press a page to select or unselect it."></ul>
+
+    <div class="pt-bar">
+      <label>Save as
+        <select id="pt-mode">
+          <option value="one">One PDF</option>
+          <option value="each">A PDF per page (ZIP)</option>
+        </select>
+      </label>
+      <label>File name<input type="text" id="pt-out" spellcheck="false" /></label>
+      <div class="pt-btns">
+        <button type="button" class="pt-ghost" id="pt-reset">Choose another PDF</button>
+        <button type="button" class="pt-go" id="pt-go" disabled>Extract pages</button>
+      </div>
+    </div>
+  </div>
+  <div class="pt-progress" id="pt-progress" hidden><div></div></div>
+  <div class="pt-status" id="pt-status" role="status" aria-live="polite"></div>
+</PdfToolLayout>
+
+<script>
+  import { byId, formatRanges, ICON, isPdf, openPdf, parseRanges, pdfLib, progressBar, renderPage, saveBlob, setupDrop, size, statusLine, stem, tick } from '../../../lib/pdf-tools/client';
+  import { makeZip } from '../../../lib/pdf-tools/zip';
+
+  const say = statusLine(byId('pt-status'));
+  const progress = progressBar(byId('pt-progress'));
+  const work = byId('pt-work');
+  const drop = byId('pt-drop');
+  const grid = byId<HTMLUListElement>('pt-grid');
+  const go = byId<HTMLButtonElement>('pt-go');
+  const count = byId('pt-count');
+  const out = byId<HTMLInputElement>('pt-out');
+  const mode = byId<HTMLSelectElement>('pt-mode');
+
+  let bytes: Uint8Array | null = null;
+  let name = '';
+  let pages = 0;
+  let selected = new Set<number>();
+  let doc: any = null;
+  let observer: IntersectionObserver | null = null;
+
+  function update() {
+    grid.querySelectorAll<HTMLElement>('.pt-page').forEach((el) => el.setAttribute('aria-pressed', String(selected.has(+el.dataset.p!))));
+    const n = selected.size;
+    count.textContent = `${n} of ${pages} selected`;
+    go.disabled = n === 0;
+    go.textContent = n ? `Extract ${n} page${n === 1 ? '' : 's'}` : 'Extract pages';
+  }
+
+  async function load(files: File[]) {
+    const file = files.find(isPdf);
+    if (!file) { say(files.length ? 'That isn’t a PDF. Choose a .pdf file.' : '', !!files.length); return; }
+    say('Opening…');
+    try {
+      const data = new Uint8Array(await file.arrayBuffer());
+      const d = await openPdf(data.slice());
+      if (doc) doc.destroy();
+      doc = d; bytes = data; name = file.name; pages = d.numPages;
+      selected = new Set();
+      byId('pt-fname').textContent = file.name;
+      byId('pt-fmeta').textContent = `${pages} page${pages === 1 ? '' : 's'} · ${size(file.size)}`;
+      out.value = `${stem(file.name)}-pages`;
+      drop.classList.add('compact');
+      work.hidden = false;
+      buildGrid();
+      say('Click pages to select them, or type a range.');
+    } catch (e) {
+      say((e as Error).message, true);
+    }
+  }
+
+  function buildGrid() {
+    observer?.disconnect();
+    grid.innerHTML = Array.from({ length: pages }, (_, i) =>
+      `<li class="pt-page" role="button" tabindex="0" aria-pressed="false" data-p="${i + 1}" aria-label="Page ${i + 1}">
+        <span class="pt-check">${ICON.check}</span><div class="pt-thumb"></div><span class="pt-label">${i + 1}</span></li>`).join('');
+    const current = doc;
+    observer = new IntersectionObserver((entries) => {
+      for (const en of entries) {
+        if (!en.isIntersecting) continue;
+        const el = en.target as HTMLElement;
+        observer!.unobserve(el);
+        current.getPage(+el.dataset.p!).then((pg: any) => renderPage(pg, 120)).then((c: HTMLCanvasElement) => {
+          if (doc === current) el.querySelector('.pt-thumb')!.append(c);
+        }).catch(() => {});
+      }
+    }, { rootMargin: '400px 0px' });
+    grid.querySelectorAll('.pt-page').forEach((el) => observer!.observe(el));
+    update();
+  }
+
+  function toggle(el: HTMLElement | null) {
+    if (!el) return;
+    const p = +el.dataset.p!;
+    if (selected.has(p)) selected.delete(p); else selected.add(p);
+    update();
+  }
+  grid.addEventListener('click', (e) => toggle((e.target as HTMLElement).closest('.pt-page')));
+  grid.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    toggle((e.target as HTMLElement).closest('.pt-page'));
+  });
+  byId('pt-all').addEventListener('click', () => { selected = new Set(Array.from({ length: pages }, (_, i) => i + 1)); update(); });
+  byId('pt-none').addEventListener('click', () => { selected.clear(); update(); });
+  byId('pt-invert').addEventListener('click', () => {
+    selected = new Set(Array.from({ length: pages }, (_, i) => i + 1).filter((p) => !selected.has(p)));
+    update();
+  });
+  byId('pt-range-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const r = parseRanges(byId<HTMLInputElement>('pt-range').value, pages);
+    if (typeof r === 'string') { say(r, true); return; }
+    selected = new Set(r);
+    update();
+    say(`Selected pages ${formatRanges(r)}.`);
+    grid.querySelector<HTMLElement>(`[data-p="${r[0]}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  byId('pt-reset').addEventListener('click', () => byId<HTMLInputElement>('pt-pick').click());
+
+  go.addEventListener('click', async () => {
+    const PDFLib = pdfLib();
+    if (!PDFLib || !bytes) { say('The PDF engine didn’t load. Check your connection and reload the page.', true); return; }
+    const list = [...selected].sort((a, b) => a - b);
+    const base = stem(out.value || `${stem(name)}-pages`);
+    go.disabled = true;
+    try {
+      const src = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+      if (mode.value === 'one') {
+        say('Building your PDF…');
+        const dst = await PDFLib.PDFDocument.create();
+        const copied = await dst.copyPages(src, list.map((p) => p - 1));
+        copied.forEach((p: any) => dst.addPage(p));
+        const pdf = await dst.save({ useObjectStreams: true });
+        saveBlob(new Blob([pdf], { type: 'application/pdf' }), `${base}.pdf`);
+        say(`Saved ${base}.pdf: pages ${formatRanges(list)} (${size(pdf.length)}).`);
+      } else {
+        const entries = [];
+        for (let i = 0; i < list.length; i++) {
+          const p = list[i]!;
+          say(`Saving page ${p} (${i + 1} of ${list.length})…`);
+          progress((i + 1) / list.length);
+          const dst = await PDFLib.PDFDocument.create();
+          const [copied] = await dst.copyPages(src, [p - 1]);
+          dst.addPage(copied);
+          entries.push({ name: `${base}-page-${String(p).padStart(String(pages).length, '0')}.pdf`, data: await dst.save({ useObjectStreams: true }) });
+          await tick();
+        }
+        const zip = makeZip(entries);
+        saveBlob(zip, `${base}.zip`);
+        say(`Saved ${base}.zip with ${entries.length} PDF${entries.length === 1 ? '' : 's'} (${size(zip.size)}).`);
+      }
+    } catch {
+      say('Something went wrong while extracting. The PDF may be damaged or protected.', true);
+    } finally {
+      progress(null);
+      update();
+    }
+  });
+
+  setupDrop(drop, byId<HTMLInputElement>('pt-pick'), load);
+</script>

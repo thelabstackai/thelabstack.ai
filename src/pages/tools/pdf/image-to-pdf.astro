@@ -1,0 +1,274 @@
+---
+import PdfToolLayout from '../../../layouts/PdfToolLayout.astro';
+import DropZone from '../../../components/pdf/DropZone.astro';
+---
+<PdfToolLayout
+  slug="image-to-pdf"
+  name="Image to PDF"
+  description="Convert JPG, PNG, WebP and other images into a single or multi-page PDF. Reorder, rotate, choose page size and margins. Runs in your browser."
+  icon="file-image"
+  heading="Turn images into a PDF"
+  lead="Photos, scans and screenshots become one tidy PDF, one image per page. Or save a separate PDF for each image."
+  steps={[
+    ['Add images', 'Drop JPG, PNG, WebP, GIF or BMP files. Add more at any time.'],
+    ['Arrange', 'Drag to reorder, rotate sideways photos, and choose page size, orientation and margin.'],
+    ['Save', 'Get one multi-page PDF, or one PDF per image in a ZIP.'],
+  ]}
+  pdfjs={false}
+>
+  <DropZone title="Drop images here" hint="or click to choose · JPG, PNG, WebP, GIF, BMP" accept="image/*" multiple />
+
+  <div id="pt-work" hidden>
+    <div class="pt-tools">
+      <span class="pt-hint">Drag images to change the order.</span>
+      <span class="pt-count" id="pt-count" aria-live="polite"></span>
+    </div>
+    <ol class="pt-grid" id="pt-grid" aria-label="Images, in page order"></ol>
+
+    <div class="pt-bar">
+      <label>Page size
+        <select id="pt-size">
+          <option value="fit">Same as image</option>
+          <option value="a4" selected>A4</option>
+          <option value="letter">US Letter</option>
+          <option value="legal">US Legal</option>
+        </select>
+      </label>
+      <label>Orientation
+        <select id="pt-orient">
+          <option value="auto">Automatic (match image)</option>
+          <option value="portrait">Portrait</option>
+          <option value="landscape">Landscape</option>
+        </select>
+      </label>
+      <label>Margin
+        <select id="pt-margin">
+          <option value="0">None</option>
+          <option value="18">Small</option>
+          <option value="36" selected>Medium</option>
+          <option value="72">Large</option>
+        </select>
+      </label>
+      <label>Image quality
+        <select id="pt-quality">
+          <option value="high">High (larger file)</option>
+          <option value="small">Smaller file</option>
+        </select>
+      </label>
+      <label>Save as
+        <select id="pt-mode">
+          <option value="one">One PDF, one image per page</option>
+          <option value="each">One PDF per image (ZIP)</option>
+        </select>
+      </label>
+      <label>File name<input type="text" id="pt-out" value="images" spellcheck="false" /></label>
+      <div class="pt-btns">
+        <button type="button" class="pt-ghost" id="pt-clear">Clear all</button>
+        <button type="button" class="pt-go" id="pt-go">Convert to PDF</button>
+      </div>
+    </div>
+  </div>
+  <div class="pt-progress" id="pt-progress" hidden><div></div></div>
+  <div class="pt-status" id="pt-status" role="status" aria-live="polite"></div>
+</PdfToolLayout>
+
+<script>
+  import { byId, canvasBlob, esc, ICON, isImage, pdfLib, progressBar, saveBlob, setupDrop, size, statusLine, stem, tick } from '../../../lib/pdf-tools/client';
+  import { makeZip } from '../../../lib/pdf-tools/zip';
+
+  interface Item { id: number; file: File; url: string; rot: number }
+
+  const say = statusLine(byId('pt-status'));
+  const progress = progressBar(byId('pt-progress'));
+  const drop = byId('pt-drop');
+  const work = byId('pt-work');
+  const grid = byId<HTMLOListElement>('pt-grid');
+  const go = byId<HTMLButtonElement>('pt-go');
+  const val = (id: string) => byId<HTMLSelectElement | HTMLInputElement>(id).value;
+
+  let items: Item[] = [];
+  let uid = 0;
+  let dragId: number | null = null;
+
+  function render() {
+    work.hidden = !items.length;
+    drop.classList.toggle('compact', items.length > 0);
+    grid.innerHTML = items.map((it, i) => `
+      <li class="pt-page" draggable="true" data-id="${it.id}" style="cursor:grab">
+        <div class="pt-thumb"><img src="${it.url}" alt="" style="transform:rotate(${it.rot}deg)"></div>
+        <span class="pt-label" title="${esc(it.file.name)}">${i + 1} · ${esc(it.file.name)}</span>
+        <div class="pt-acts">
+          <button type="button" data-a="left" aria-label="Move earlier" ${i ? '' : 'disabled'}>${ICON.left}</button>
+          <button type="button" data-a="rot" aria-label="Rotate 90 degrees">${ICON.rotate}</button>
+          <button type="button" data-a="del" aria-label="Remove">${ICON.remove}</button>
+          <button type="button" data-a="right" aria-label="Move later" ${i < items.length - 1 ? '' : 'disabled'}>${ICON.right}</button>
+        </div>
+      </li>`).join('');
+    const n = items.length;
+    byId('pt-count').textContent = `${n} image${n === 1 ? '' : 's'}`;
+    go.textContent = val('pt-mode') === 'each' ? `Convert ${n} image${n === 1 ? '' : 's'} to PDFs` : `Convert to a ${n}-page PDF`;
+    go.disabled = !n;
+  }
+
+  function add(files: File[]) {
+    const ok = files.filter(isImage);
+    for (const f of ok) items.push({ id: ++uid, file: f, url: URL.createObjectURL(f), rot: 0 });
+    const skipped = files.length - ok.length;
+    say(skipped ? `${skipped} file${skipped > 1 ? 's were' : ' was'} skipped: only images can be converted.` : '', !!skipped);
+    render();
+  }
+
+  grid.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-a]');
+    if (!b) return;
+    const id = +b.closest<HTMLElement>('.pt-page')!.dataset.id!;
+    const i = items.findIndex((x) => x.id === id);
+    const a = b.dataset.a;
+    if (a === 'left' && i > 0) [items[i - 1], items[i]] = [items[i]!, items[i - 1]!];
+    if (a === 'right' && i < items.length - 1) [items[i + 1], items[i]] = [items[i]!, items[i + 1]!];
+    if (a === 'rot') items[i]!.rot = (items[i]!.rot + 90) % 360;
+    if (a === 'del') { URL.revokeObjectURL(items[i]!.url); items.splice(i, 1); }
+    render();
+    grid.querySelector<HTMLButtonElement>(`[data-id="${id}"] button[data-a="${a}"]:not(:disabled)`)?.focus();
+  });
+  grid.addEventListener('dragstart', (e) => {
+    const li = (e.target as HTMLElement).closest<HTMLElement>('.pt-page');
+    if (!li) return;
+    dragId = +li.dataset.id!;
+    li.classList.add('dragging');
+    e.dataTransfer!.effectAllowed = 'move';
+    e.dataTransfer!.setData('text/plain', 'reorder');
+  });
+  grid.addEventListener('dragend', () => { dragId = null; grid.querySelectorAll('.pt-page').forEach((l) => l.classList.remove('dragging', 'target')); });
+  grid.addEventListener('dragover', (e) => {
+    if (dragId === null) return;
+    e.preventDefault();
+    grid.querySelectorAll('.target').forEach((l) => l.classList.remove('target'));
+    const li = (e.target as HTMLElement).closest<HTMLElement>('.pt-page');
+    if (li && +li.dataset.id! !== dragId) li.classList.add('target');
+  });
+  grid.addEventListener('drop', (e) => {
+    if (dragId === null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const li = (e.target as HTMLElement).closest<HTMLElement>('.pt-page');
+    if (!li) return;
+    const from = items.findIndex((x) => x.id === dragId);
+    const [moved] = items.splice(from, 1);
+    const to = items.findIndex((x) => x.id === +li.dataset.id!);
+    items.splice(to < 0 ? items.length : to, 0, moved!);
+    dragId = null;
+    render();
+  });
+  byId('pt-clear').addEventListener('click', () => { items.forEach((i) => URL.revokeObjectURL(i.url)); items = []; render(); say(''); });
+  byId('pt-mode').addEventListener('change', render);
+
+  const SIZES: Record<string, [number, number]> = { a4: [595.28, 841.89], letter: [612, 792], legal: [612, 1008] };
+
+  function loadImg(url: string) {
+    return new Promise<HTMLImageElement>((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => rej(new Error('decode'));
+      im.src = url;
+    });
+  }
+
+  /** Draw through a canvas: applies EXIF orientation and rotation, converts any format, optionally downsizes. */
+  async function imageData(it: Item, small: boolean) {
+    const im = await loadImg(it.url);
+    let w = im.naturalWidth;
+    let h = im.naturalHeight;
+    const cap = small ? 2000 : 5000;
+    const k = Math.min(1, cap / Math.max(w, h));
+    w = Math.round(w * k); h = Math.round(h * k);
+    const side = it.rot % 180 !== 0;
+    const c = document.createElement('canvas');
+    c.width = side ? h : w;
+    c.height = side ? w : h;
+    const x = c.getContext('2d')!;
+    const png = !small && /png|gif|bmp/i.test(it.file.type || it.file.name);
+    if (!png) { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }
+    x.translate(c.width / 2, c.height / 2);
+    x.rotate((it.rot * Math.PI) / 180);
+    x.drawImage(im, -w / 2, -h / 2, w, h);
+    const blob = await canvasBlob(c, png ? 'image/png' : 'image/jpeg', small ? 0.75 : 0.92);
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), png, w: c.width, h: c.height };
+  }
+
+  async function addImagePage(doc: any, it: Item) {
+    const small = val('pt-quality') === 'small';
+    const im = await imageData(it, small);
+    const emb = im.png ? await doc.embedPng(im.bytes) : await doc.embedJpg(im.bytes);
+    const margin = +val('pt-margin');
+    const sizeKey = val('pt-size');
+    const orient = val('pt-orient');
+    let pw: number;
+    let ph: number;
+    if (sizeKey === 'fit') {
+      // Image at 96 DPI: 1 px = 0.75 pt.
+      pw = im.w * 0.75 + margin * 2;
+      ph = im.h * 0.75 + margin * 2;
+    } else {
+      [pw, ph] = SIZES[sizeKey]!;
+      const landscape = orient === 'landscape' || (orient === 'auto' && im.w > im.h);
+      if (landscape) [pw, ph] = [ph, pw];
+    }
+    const page = doc.addPage([pw, ph]);
+    const aw = pw - margin * 2;
+    const ah = ph - margin * 2;
+    const k = Math.min(aw / im.w, ah / im.h);
+    const dw = im.w * k;
+    const dh = im.h * k;
+    page.drawImage(emb, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });
+  }
+
+  go.addEventListener('click', async () => {
+    const PDFLib = pdfLib();
+    if (!PDFLib) { say('The PDF engine didn’t load. Check your connection and reload the page.', true); return; }
+    const base = stem(val('pt-out') || 'images');
+    const each = val('pt-mode') === 'each';
+    const failed: string[] = [];
+    go.disabled = true;
+    try {
+      const one = each ? null : await PDFLib.PDFDocument.create();
+      const entries: { name: string; data: Uint8Array }[] = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i]!;
+        say(`Adding ${i + 1} of ${items.length}: ${it.file.name}`);
+        progress((i + 1) / items.length);
+        try {
+          if (one) await addImagePage(one, it);
+          else {
+            const d = await PDFLib.PDFDocument.create();
+            await addImagePage(d, it);
+            entries.push({ name: `${String(i + 1).padStart(String(items.length).length, '0')}-${stem(it.file.name)}.pdf`, data: await d.save() });
+          }
+        } catch {
+          failed.push(it.file.name);
+        }
+        await tick();
+      }
+      const note = failed.length ? ` Skipped ${failed.length} image${failed.length > 1 ? 's' : ''} this browser can’t open: ${failed.join(', ')}.` : '';
+      if (one) {
+        if (!one.getPageCount()) throw new Error('none');
+        const pdf = await one.save({ useObjectStreams: true });
+        saveBlob(new Blob([pdf], { type: 'application/pdf' }), `${base}.pdf`);
+        say(`Saved ${base}.pdf: ${one.getPageCount()} page${one.getPageCount() === 1 ? '' : 's'}, ${size(pdf.length)}.${note}`, !!note);
+      } else {
+        if (!entries.length) throw new Error('none');
+        const zip = makeZip(entries);
+        saveBlob(zip, `${base}.zip`);
+        say(`Saved ${base}.zip with ${entries.length} PDF${entries.length === 1 ? '' : 's'}, ${size(zip.size)}.${note}`, !!note);
+      }
+    } catch (e) {
+      say((e as Error).message === 'none' ? 'None of the images could be opened. HEIC photos only open in Safari; convert them to JPG first.' : 'Something went wrong while converting. Try removing the last image you added.', true);
+    } finally {
+      progress(null);
+      render();
+    }
+  });
+
+  setupDrop(drop, byId<HTMLInputElement>('pt-pick'), add);
+  render();
+</script>

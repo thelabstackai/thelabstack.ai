@@ -1,0 +1,246 @@
+---
+import PdfToolLayout from '../../../layouts/PdfToolLayout.astro';
+import DropZone from '../../../components/pdf/DropZone.astro';
+---
+<PdfToolLayout
+  slug="compress-pdf"
+  name="Compress PDF"
+  description="Make PDF files smaller in your browser. Shrinks the photos inside and keeps text sharp and selectable, or flattens pages for the smallest file. No upload."
+  icon="file-minus"
+  heading="Compress a PDF"
+  lead="Shrink the photos inside a PDF and keep its text sharp and selectable, so it’s easier to email and upload."
+  steps={[
+    ['Open a PDF', 'Drop a PDF on the page or click the tray to choose one.'],
+    ['Pick a level', 'Recommended and Strong keep text as text. Maximum flattens pages into images for the smallest file.'],
+    ['Compare & save', 'See the before and after sizes, then save the smaller PDF.'],
+  ]}
+>
+  <DropZone title="Drop a PDF here" hint="or click to choose a file" accept="application/pdf,.pdf" />
+
+  <div id="pt-work" hidden>
+    <div class="pt-file">
+      <span class="pt-ficon">PDF</span>
+      <div><div class="pt-fname" id="pt-fname"></div><div class="pt-fmeta" id="pt-fmeta"></div></div>
+    </div>
+
+    <div class="pt-bar">
+      <fieldset class="pt-choices">
+        <legend>Compression level</legend>
+        <label class="pt-choice"><input type="radio" name="pt-level" value="recommended" checked /><b>Recommended</b><span>Good quality. Photos resized to print size. Text stays selectable.</span></label>
+        <label class="pt-choice"><input type="radio" name="pt-level" value="strong" /><b>Strong</b><span>Smaller photos, still fine on screen. Text stays selectable.</span></label>
+        <label class="pt-choice"><input type="radio" name="pt-level" value="max" /><b>Maximum</b><span>Smallest file. Pages become images, so text can’t be selected.</span></label>
+      </fieldset>
+      <label class="pt-wide">File name<input type="text" id="pt-out" spellcheck="false" /></label>
+      <div class="pt-btns">
+        <button type="button" class="pt-ghost" id="pt-reset">Choose another PDF</button>
+        <button type="button" class="pt-go" id="pt-go">Compress PDF</button>
+      </div>
+    </div>
+
+    <div class="pt-result" id="pt-result" hidden>
+      <div class="pt-stat"><span>Original</span><b id="pt-before"></b></div>
+      <div class="pt-stat"><span>Compressed</span><b id="pt-after"></b></div>
+      <div class="pt-stat"><span>Saved</span><b id="pt-saved" class="good"></b></div>
+      <div class="pt-meter" aria-hidden="true"><div id="pt-meter" style="width:100%"></div></div>
+      <div class="pt-btns" style="border-top:0;padding-top:0">
+        <span class="pt-hint" id="pt-detail" style="margin-inline-end:auto"></span>
+        <button type="button" class="pt-go" id="pt-save">Save compressed PDF</button>
+      </div>
+    </div>
+  </div>
+  <div class="pt-progress" id="pt-progress" hidden><div></div></div>
+  <div class="pt-status" id="pt-status" role="status" aria-live="polite"></div>
+</PdfToolLayout>
+
+<script>
+  import { byId, canvasBlob, isPdf, openPdf, pdfLib, progressBar, renderAtScale, saveBlob, setupDrop, size, statusLine, stem, tick } from '../../../lib/pdf-tools/client';
+
+  const say = statusLine(byId('pt-status'));
+  const progress = progressBar(byId('pt-progress'));
+  const drop = byId('pt-drop');
+  const work = byId('pt-work');
+  const go = byId<HTMLButtonElement>('pt-go');
+  const result = byId('pt-result');
+  const out = byId<HTMLInputElement>('pt-out');
+
+  let file: File | null = null;
+  let bytes: Uint8Array | null = null;
+  let pages = 0;
+  let compressed: Uint8Array | null = null;
+
+  const LEVELS = {
+    recommended: { maxSide: 2000, quality: 0.75 },
+    strong: { maxSide: 1300, quality: 0.6 },
+    max: { dpi: 110, quality: 0.6 },
+  } as const;
+
+  async function load(files: File[]) {
+    const f = files.find(isPdf);
+    if (!f) { say(files.length ? 'That isn’t a PDF. Choose a .pdf file.' : '', !!files.length); return; }
+    say('Opening…');
+    try {
+      const data = new Uint8Array(await f.arrayBuffer());
+      const d = await openPdf(data.slice());
+      pages = d.numPages;
+      d.destroy();
+      file = f; bytes = data; compressed = null;
+      byId('pt-fname').textContent = f.name;
+      byId('pt-fmeta').textContent = `${pages} page${pages === 1 ? '' : 's'} · ${size(f.size)}`;
+      out.value = `${stem(f.name)}-compressed`;
+      drop.classList.add('compact');
+      work.hidden = false;
+      result.hidden = true;
+      say('');
+    } catch (e) {
+      say((e as Error).message, true);
+    }
+  }
+
+  const level = () => (document.querySelector<HTMLInputElement>('input[name="pt-level"]:checked')?.value ?? 'recommended') as keyof typeof LEVELS;
+  document.querySelectorAll('input[name="pt-level"]').forEach((r) => r.addEventListener('change', () => { result.hidden = true; compressed = null; }));
+
+  /**
+   * Re-encode the JPEG photos inside the PDF (DCTDecode image streams in RGB or gray) at a lower resolution and
+   * quality. Text, vector graphics and fonts are untouched. CMYK, masked and unusual images are left as they are.
+   */
+  async function recompressImages(PDFLib: any, doc: any, maxSide: number, quality: number) {
+    const { PDFName, PDFRawStream, PDFNumber, PDFArray } = PDFLib;
+    const N = (s: string) => PDFName.of(s);
+    const objects = doc.context.enumerateIndirectObjects();
+    const images = objects.filter(([, obj]: [any, any]) => {
+      if (!(obj instanceof PDFRawStream)) return false;
+      const d = obj.dict;
+      if (d.get(N('Subtype')) !== N('Image')) return false;
+      const filter = d.lookup(N('Filter'));
+      const isDct = filter === N('DCTDecode') || (filter instanceof PDFArray && filter.size() === 1 && filter.lookup(0) === N('DCTDecode'));
+      if (!isDct || d.lookup(N('ImageMask'))?.toString() === 'true') return false;
+      const cs = d.lookup(N('ColorSpace'));
+      if (cs === N('DeviceRGB') || cs === N('DeviceGray')) return true;
+      if (cs instanceof PDFArray && cs.lookup(0) === N('ICCBased')) {
+        const n = cs.lookup(1)?.dict?.lookup(N('N'));
+        return n instanceof PDFNumber && (n.asNumber() === 1 || n.asNumber() === 3);
+      }
+      return false;
+    });
+    let done = 0;
+    let replaced = 0;
+    for (const [ref, obj] of images) {
+      done++;
+      progress(done / images.length);
+      say(`Compressing image ${done} of ${images.length}…`);
+      const original: Uint8Array = obj.contents;
+      if (original.length < 30_000) continue; // tiny images: not worth it
+      try {
+        const bmp = await createImageBitmap(new Blob([original as BlobPart], { type: 'image/jpeg' }));
+        const k = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+        const w = Math.max(1, Math.round(bmp.width * k));
+        const h = Math.max(1, Math.round(bmp.height * k));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d')!;
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(bmp, 0, 0, w, h);
+        bmp.close();
+        const smaller = new Uint8Array(await (await canvasBlob(c, 'image/jpeg', quality)).arrayBuffer());
+        c.width = c.height = 0;
+        if (smaller.length > original.length * 0.9) continue; // keep the original unless we save at least 10%
+        const d = obj.dict;
+        d.set(N('Width'), PDFNumber.of(w));
+        d.set(N('Height'), PDFNumber.of(h));
+        d.set(N('ColorSpace'), N('DeviceRGB'));
+        d.set(N('BitsPerComponent'), PDFNumber.of(8));
+        d.set(N('Filter'), N('DCTDecode'));
+        d.delete(N('Decode'));
+        d.delete(N('DecodeParms'));
+        d.set(N('Length'), PDFNumber.of(smaller.length));
+        doc.context.assign(ref, PDFRawStream.of(d, smaller));
+        replaced++;
+      } catch {
+        /* leave this image as it is */
+      }
+      await tick();
+    }
+    return { found: images.length, replaced };
+  }
+
+  /** Maximum: every page becomes a JPEG at the chosen resolution, on a page of the same size. */
+  async function flatten(PDFLib: any, data: Uint8Array, dpi: number, quality: number) {
+    const src = await openPdf(data.slice());
+    const outDoc = await PDFLib.PDFDocument.create();
+    for (let p = 1; p <= src.numPages; p++) {
+      say(`Flattening page ${p} of ${src.numPages}…`);
+      progress(p / src.numPages);
+      const page = await src.getPage(p);
+      const v = page.getViewport({ scale: 1 });
+      const canvas = await renderAtScale(page, dpi / 72);
+      const jpg = new Uint8Array(await (await canvasBlob(canvas, 'image/jpeg', quality)).arrayBuffer());
+      canvas.width = canvas.height = 0;
+      page.cleanup();
+      const img = await outDoc.embedJpg(jpg);
+      const pg = outDoc.addPage([v.width, v.height]);
+      pg.drawImage(img, { x: 0, y: 0, width: v.width, height: v.height });
+      await tick();
+    }
+    src.destroy();
+    return outDoc;
+  }
+
+  go.addEventListener('click', async () => {
+    const PDFLib = pdfLib();
+    if (!PDFLib || !bytes || !file) { say('The PDF engine didn’t load. Check your connection and reload the page.', true); return; }
+    go.disabled = true;
+    result.hidden = true;
+    const lvl = level();
+    try {
+      let detail = '';
+      let pdf: Uint8Array;
+      if (lvl === 'max') {
+        const doc = await flatten(PDFLib, bytes, LEVELS.max.dpi, LEVELS.max.quality);
+        pdf = await doc.save({ useObjectStreams: true });
+        detail = `${pages} page${pages === 1 ? '' : 's'} flattened at ${LEVELS.max.dpi} DPI.`;
+      } else {
+        say('Reading the PDF…');
+        const doc = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+        const { found, replaced } = await recompressImages(PDFLib, doc, LEVELS[lvl].maxSide, LEVELS[lvl].quality);
+        say('Saving…');
+        pdf = await doc.save({ useObjectStreams: true });
+        detail = found ? `${replaced} of ${found} photo${found === 1 ? '' : 's'} made smaller. Text and drawings untouched.` : 'No photos to shrink; the file structure was optimised.';
+      }
+      const before = file.size;
+      const after = pdf.length;
+      byId('pt-before').textContent = size(before);
+      if (after >= before) {
+        compressed = null;
+        say(lvl === 'max'
+          ? 'This PDF is already smaller than a flattened copy would be. Nothing to save.'
+          : 'This PDF is already well compressed. Try Strong or Maximum for a smaller file.', true);
+        return;
+      }
+      compressed = pdf;
+      byId('pt-after').textContent = size(after);
+      byId('pt-saved').textContent = `${Math.round((1 - after / before) * 100)}%`;
+      byId('pt-detail').textContent = detail;
+      result.hidden = false;
+      const meter = byId('pt-meter');
+      meter.style.width = '100%';
+      requestAnimationFrame(() => requestAnimationFrame(() => { meter.style.width = `${Math.max(2, (after / before) * 100)}%`; }));
+      say('');
+    } catch {
+      say('Something went wrong while compressing. The PDF may be damaged or protected.', true);
+    } finally {
+      progress(null);
+      go.disabled = false;
+    }
+  });
+
+  byId('pt-save').addEventListener('click', () => {
+    if (!compressed) return;
+    const name = `${stem(out.value || 'compressed')}.pdf`;
+    saveBlob(new Blob([compressed as BlobPart], { type: 'application/pdf' }), name);
+    say(`Saved ${name}.`);
+  });
+  byId('pt-reset').addEventListener('click', () => byId<HTMLInputElement>('pt-pick').click());
+
+  setupDrop(drop, byId<HTMLInputElement>('pt-pick'), load);
+</script>

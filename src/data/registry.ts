@@ -158,7 +158,11 @@ export const totals = {
   activeCategories: categories.filter((l) => l.status !== 'planned').length,
 };
 
-export const categoryHost = (cat: Category) => (cat.url ? new URL(cat.url).host : `${cat.slug}.thelabstack.ai`);
+export const categoryHost = (cat: Category) => {
+  if (!cat.url) return `${cat.slug}.thelabstack.ai`;
+  const u = new URL(cat.url);
+  return u.host + u.pathname.replace(/\/$/, '');
+};
 
 export const statusLabel: Record<RawTool['status'], string> = {
   active: 'Live',

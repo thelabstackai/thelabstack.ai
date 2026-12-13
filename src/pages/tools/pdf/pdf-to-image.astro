@@ -1,0 +1,234 @@
+---
+import PdfToolLayout from '../../../layouts/PdfToolLayout.astro';
+import DropZone from '../../../components/pdf/DropZone.astro';
+---
+<PdfToolLayout
+  slug="pdf-to-image"
+  name="PDF to Image"
+  description="Convert PDF pages to JPG, PNG or WebP images at screen, standard or print resolution. Save one page or all pages as a ZIP. Runs in your browser."
+  icon="file-image"
+  heading="Convert PDF pages to images"
+  lead="Save any page as a JPG, PNG or WebP image, at screen, standard or print resolution."
+  steps={[
+    ['Open a PDF', 'Drop a PDF on the page or click the tray to choose one.'],
+    ['Choose pages & format', 'All pages are selected. Click to leave pages out, and pick a format and resolution.'],
+    ['Save', 'Save a single page with its own button, or all selected pages in a ZIP.'],
+  ]}
+  pdflib={false}
+>
+  <DropZone title="Drop a PDF here" hint="or click to choose a file" accept="application/pdf,.pdf" />
+
+  <div id="pt-work" hidden>
+    <div class="pt-file">
+      <span class="pt-ficon">PDF</span>
+      <div><div class="pt-fname" id="pt-fname"></div><div class="pt-fmeta" id="pt-fmeta"></div></div>
+    </div>
+
+    <div class="pt-bar">
+      <label>Format
+        <select id="pt-format">
+          <option value="jpeg">JPG (smaller files)</option>
+          <option value="png">PNG (sharpest, larger)</option>
+          <option value="webp">WebP (small and sharp)</option>
+        </select>
+      </label>
+      <label>Resolution
+        <select id="pt-dpi">
+          <option value="72">72 DPI · screen</option>
+          <option value="150" selected>150 DPI · standard</option>
+          <option value="300">300 DPI · print</option>
+        </select>
+      </label>
+      <label>Pages<input type="text" id="pt-range" placeholder="All, or e.g. 1-3, 5" inputmode="numeric" autocomplete="off" spellcheck="false" /></label>
+    </div>
+
+    <div class="pt-tools">
+      <button type="button" id="pt-all">Select all</button>
+      <button type="button" id="pt-none">Clear</button>
+      <span class="pt-count" id="pt-count" aria-live="polite"></span>
+    </div>
+    <ul class="pt-grid" id="pt-grid" aria-label="Pages. Press a page to include or leave it out."></ul>
+
+    <div class="pt-bar">
+      <div class="pt-btns">
+        <button type="button" class="pt-ghost" id="pt-reset">Choose another PDF</button>
+        <button type="button" class="pt-go" id="pt-go" disabled>Save images</button>
+      </div>
+    </div>
+  </div>
+  <div class="pt-progress" id="pt-progress" hidden><div></div></div>
+  <div class="pt-status" id="pt-status" role="status" aria-live="polite"></div>
+</PdfToolLayout>
+
+<script>
+  import { byId, canvasBlob, formatRanges, ICON, isPdf, openPdf, parseRanges, progressBar, renderAtScale, renderPage, saveBlob, setupDrop, size, statusLine, stem, tick } from '../../../lib/pdf-tools/client';
+  import { makeZip } from '../../../lib/pdf-tools/zip';
+
+  const say = statusLine(byId('pt-status'));
+  const progress = progressBar(byId('pt-progress'));
+  const drop = byId('pt-drop');
+  const work = byId('pt-work');
+  const grid = byId<HTMLUListElement>('pt-grid');
+  const go = byId<HTMLButtonElement>('pt-go');
+  const range = byId<HTMLInputElement>('pt-range');
+  const format = byId<HTMLSelectElement>('pt-format');
+  const dpi = byId<HTMLSelectElement>('pt-dpi');
+
+  let doc: any = null;
+  let name = '';
+  let pages = 0;
+  let selected = new Set<number>();
+  let observer: IntersectionObserver | null = null;
+  let busy = false;
+
+  const EXT: Record<string, string> = { jpeg: 'jpg', png: 'png', webp: 'webp' };
+  // Browsers cap canvas size; keep exports well inside the limit.
+  const MAX_PIXELS = 40_000_000;
+
+  function update() {
+    grid.querySelectorAll<HTMLElement>('.pt-page').forEach((el) => el.setAttribute('aria-pressed', String(selected.has(+el.dataset.p!))));
+    const n = selected.size;
+    byId('pt-count').textContent = `${n} of ${pages} selected`;
+    go.disabled = busy || n === 0;
+    go.textContent = n === 1 ? 'Save 1 image' : n ? `Save ${n} images (ZIP)` : 'Save images';
+  }
+
+  async function load(files: File[]) {
+    const file = files.find(isPdf);
+    if (!file) { say(files.length ? 'That isn’t a PDF. Choose a .pdf file.' : '', !!files.length); return; }
+    say('Opening…');
+    try {
+      const d = await openPdf(new Uint8Array(await file.arrayBuffer()));
+      if (doc) doc.destroy();
+      doc = d; name = file.name; pages = d.numPages;
+      selected = new Set(Array.from({ length: pages }, (_, i) => i + 1));
+      range.value = '';
+      byId('pt-fname').textContent = file.name;
+      byId('pt-fmeta').textContent = `${pages} page${pages === 1 ? '' : 's'} · ${size(file.size)}`;
+      drop.classList.add('compact');
+      work.hidden = false;
+      buildGrid();
+      say('');
+    } catch (e) {
+      say((e as Error).message, true);
+    }
+  }
+
+  function buildGrid() {
+    observer?.disconnect();
+    grid.innerHTML = Array.from({ length: pages }, (_, i) =>
+      `<li class="pt-page" role="button" tabindex="0" aria-pressed="true" data-p="${i + 1}" aria-label="Page ${i + 1}">
+        <span class="pt-check">${ICON.check}</span><div class="pt-thumb"></div>
+        <span class="pt-label">Page ${i + 1}</span>
+        <button type="button" class="pt-dl" data-save="${i + 1}">Save page</button></li>`).join('');
+    const current = doc;
+    observer = new IntersectionObserver((entries) => {
+      for (const en of entries) {
+        if (!en.isIntersecting) continue;
+        const el = en.target as HTMLElement;
+        observer!.unobserve(el);
+        current.getPage(+el.dataset.p!).then((pg: any) => renderPage(pg, 120)).then((c: HTMLCanvasElement) => {
+          if (doc === current) el.querySelector('.pt-thumb')!.append(c);
+        }).catch(() => {});
+      }
+    }, { rootMargin: '400px 0px' });
+    grid.querySelectorAll('.pt-page').forEach((el) => observer!.observe(el));
+    update();
+  }
+
+  async function pageImage(p: number) {
+    const page = await doc.getPage(p);
+    const v = page.getViewport({ scale: 1 });
+    let scale = +dpi.value / 72;
+    const px = v.width * v.height * scale * scale;
+    if (px > MAX_PIXELS) scale *= Math.sqrt(MAX_PIXELS / px);
+    const canvas = await renderAtScale(page, scale);
+    const blob = await canvasBlob(canvas, `image/${format.value}`, format.value === 'png' ? undefined : 0.9);
+    canvas.width = canvas.height = 0; // free memory early
+    page.cleanup();
+    return blob;
+  }
+  const fileFor = (p: number) => `${stem(name)}-page-${String(p).padStart(String(pages).length, '0')}.${EXT[format.value]}`;
+
+  function toggle(el: HTMLElement | null) {
+    if (!el) return;
+    const p = +el.dataset.p!;
+    if (selected.has(p)) selected.delete(p); else selected.add(p);
+    range.value = '';
+    update();
+  }
+  grid.addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    const saveBtn = t.closest<HTMLButtonElement>('[data-save]');
+    if (saveBtn) {
+      e.stopPropagation();
+      const p = +saveBtn.dataset.save!;
+      saveBtn.disabled = true;
+      try {
+        say(`Rendering page ${p}…`);
+        const blob = await pageImage(p);
+        saveBlob(blob, fileFor(p));
+        say(`Saved ${fileFor(p)} (${size(blob.size)}).`);
+      } catch {
+        say(`Page ${p} couldn’t be rendered. Try a lower resolution.`, true);
+      } finally {
+        saveBtn.disabled = false;
+      }
+      return;
+    }
+    toggle(t.closest('.pt-page'));
+  });
+  grid.addEventListener('keydown', (e) => {
+    if ((e.key !== 'Enter' && e.key !== ' ') || (e.target as HTMLElement).closest('button')) return;
+    e.preventDefault();
+    toggle((e.target as HTMLElement).closest('.pt-page'));
+  });
+  byId('pt-all').addEventListener('click', () => { selected = new Set(Array.from({ length: pages }, (_, i) => i + 1)); range.value = ''; update(); });
+  byId('pt-none').addEventListener('click', () => { selected.clear(); range.value = ''; update(); });
+  range.addEventListener('change', () => {
+    if (!range.value.trim()) { selected = new Set(Array.from({ length: pages }, (_, i) => i + 1)); update(); return; }
+    const r = parseRanges(range.value, pages);
+    if (typeof r === 'string') { say(r, true); return; }
+    selected = new Set(r);
+    say(`Selected pages ${formatRanges(r)}.`);
+    update();
+  });
+  byId('pt-reset').addEventListener('click', () => byId<HTMLInputElement>('pt-pick').click());
+
+  go.addEventListener('click', async () => {
+    const list = [...selected].sort((a, b) => a - b);
+    busy = true;
+    update();
+    try {
+      if (list.length === 1) {
+        const p = list[0]!;
+        say(`Rendering page ${p}…`);
+        const blob = await pageImage(p);
+        saveBlob(blob, fileFor(p));
+        say(`Saved ${fileFor(p)} (${size(blob.size)}).`);
+        return;
+      }
+      const entries = [];
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i]!;
+        say(`Rendering page ${p} (${i + 1} of ${list.length})…`);
+        progress(i / list.length);
+        entries.push({ name: fileFor(p), data: new Uint8Array(await (await pageImage(p)).arrayBuffer()) });
+        await tick();
+      }
+      progress(1);
+      const zip = makeZip(entries);
+      const zipName = `${stem(name)}-images.zip`;
+      saveBlob(zip, zipName);
+      say(`Saved ${zipName}: ${entries.length} images, ${size(zip.size)}.`);
+    } catch {
+      say('Something went wrong while rendering. Try a lower resolution or fewer pages.', true);
+    } finally {
+      busy = false;
+      progress(null);
+      update();
+    }
+  });
+
+  setupDrop(drop, byId<HTMLInputElement>('pt-pick'), load);
+</script>

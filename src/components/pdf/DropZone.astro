@@ -1,0 +1,18 @@
+---
+/** File drop zone for the PDF tools. Wired up by setupDrop() in src/lib/pdf-tools/client.ts. */
+import { DROP_ART } from '../../lib/pdf-tools/client';
+
+interface Props {
+  title: string;
+  hint: string;
+  accept: string;
+  multiple?: boolean;
+}
+const { title, hint, accept, multiple = false } = Astro.props;
+---
+<div class="pt-drop" id="pt-drop" tabindex="0" role="button" aria-label={`${title}: drop here or press to browse`}>
+  <Fragment set:html={DROP_ART} />
+  <strong>{title}</strong>
+  <span>{hint}</span>
+</div>
+<input type="file" id="pt-pick" accept={accept} multiple={multiple} hidden />

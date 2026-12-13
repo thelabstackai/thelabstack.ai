@@ -25,10 +25,10 @@
       "slug": "pdf",
       "tagline": "Document utilities",
       "description": "Compress, merge, split, convert and protect PDF documents.",
-      "url": "https://pdf.thelabstack.ai",
+      "url": "https://thelabstack.ai/tools/pdf/",
       "icon": "file-text",
       "color": "red",
-      "status": "planned"
+      "status": "active"
     },
     {
       "id": "image",
@@ -147,17 +147,22 @@
       "name": "Compress PDF",
       "description": "Reduce PDF file size while maintaining quality and readability.",
       "category": "pdf",
-      "url": "https://pdf.thelabstack.ai/compress-pdf",
+      "url": "https://thelabstack.ai/tools/pdf/compress-pdf/",
       "tags": [
         "shrink",
         "optimize",
         "reduce",
-        "size"
+        "size",
+        "compress",
+        "smaller",
+        "email"
       ],
       "icon": "file-minus",
-      "status": "coming-soon",
+      "status": "active",
       "featured": true,
-      "addedDate": "2026-10-01"
+      "addedDate": "2026-12-13",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "merge-pdf",
@@ -201,16 +206,21 @@
       "name": "PDF to Word",
       "description": "Convert PDF documents into editable Microsoft Word formats.",
       "category": "pdf",
-      "url": "https://pdf.thelabstack.ai/pdf-to-word",
+      "url": "https://thelabstack.ai/tools/pdf/pdf-to-word/",
       "tags": [
         "convert",
         "docx",
         "edit",
-        "transform"
+        "transform",
+        "word",
+        "doc",
+        "pdf to docx"
       ],
       "icon": "file-text",
-      "status": "coming-soon",
-      "addedDate": "2026-10-04"
+      "status": "active",
+      "addedDate": "2026-12-13",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "word-to-pdf",
@@ -233,32 +243,42 @@
       "name": "Image to PDF",
       "description": "Convert image files into a single or multi-page PDF document.",
       "category": "pdf",
-      "url": "https://pdf.thelabstack.ai/image-to-pdf",
+      "url": "https://thelabstack.ai/tools/pdf/image-to-pdf/",
       "tags": [
         "convert",
         "jpg",
         "png",
-        "scan"
+        "scan",
+        "webp",
+        "photo",
+        "jpg to pdf"
       ],
       "icon": "file-image",
-      "status": "coming-soon",
-      "addedDate": "2026-10-06"
+      "status": "active",
+      "addedDate": "2026-12-13",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "pdf-to-image",
       "name": "PDF to Image",
       "description": "Extract pages from PDFs and save them as image files.",
       "category": "pdf",
-      "url": "https://pdf.thelabstack.ai/pdf-to-image",
+      "url": "https://thelabstack.ai/tools/pdf/pdf-to-image/",
       "tags": [
         "convert",
         "jpg",
         "png",
-        "extract"
+        "extract",
+        "webp",
+        "pdf to jpg",
+        "pdf to png"
       ],
       "icon": "file-image",
-      "status": "coming-soon",
-      "addedDate": "2026-10-07"
+      "status": "active",
+      "addedDate": "2026-12-13",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "generate-pdf",
@@ -281,16 +301,20 @@
       "name": "Extract PDF Pages",
       "description": "Pull specific pages from a PDF to create a new document.",
       "category": "pdf",
-      "url": "https://pdf.thelabstack.ai/extract-pdf-pages",
+      "url": "https://thelabstack.ai/tools/pdf/extract-pdf-pages/",
       "tags": [
         "remove",
         "select",
         "pages",
-        "cut"
+        "cut",
+        "split",
+        "extract"
       ],
       "icon": "file-search",
-      "status": "coming-soon",
-      "addedDate": "2026-10-09"
+      "status": "active",
+      "addedDate": "2026-12-13",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "rotate-pdf",
