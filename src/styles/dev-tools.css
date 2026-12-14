@@ -1,0 +1,84 @@
+/* Developer tools (src/layouts/DevToolLayout.astro). Builds on pdf-tools.css (pt- panel styles). Class prefix: dt- */
+
+.dt textarea, .dt input[type=text], .dt input[type=number], .dt input[type=search] {
+  width: 100%; border-radius: 10px; border: 1px solid var(--pt-line); background: var(--pt-well); color: var(--pt-ink);
+  font: 14px/1.55 var(--font-mono); padding: 10px 12px; min-height: 44px;
+}
+.dt textarea { resize: vertical; min-height: 220px; tab-size: 2; white-space: pre; overflow: auto; }
+.dt textarea.wrap { white-space: pre-wrap; word-break: break-all; }
+.dt textarea[readonly] { background: var(--glass), var(--pt-panel); }
+.dt textarea:focus-visible, .dt input:focus-visible { outline: 3px solid var(--pt-acc); outline-offset: 2px; }
+.dt input[type=checkbox], .dt input[type=range] { accent-color: var(--pt-acc); }
+
+/* two editors side by side */
+.dt-panes { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+.dt-panes.stack { grid-template-columns: 1fr; }
+.dt-pane { display: grid; gap: 8px; min-width: 0; align-content: start; }
+.dt-pane-head { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.dt-pane-head > span { font-size: 14px; color: var(--pt-mute); margin-inline-end: auto; }
+.dt .dt-small { min-height: 36px; padding: 0 12px; font-size: 14px; }
+
+/* segmented control */
+.dt-seg { display: inline-flex; border: 1px solid var(--pt-line); border-radius: 12px; padding: 3px; background: var(--pt-well); gap: 3px; flex-wrap: wrap; }
+.dt .dt-seg button { min-height: 38px; border: 0; background: transparent; border-radius: 9px; color: var(--pt-mute); }
+.dt .dt-seg button[aria-pressed=true] { background: var(--pt-acc); color: var(--accent-ink); font-weight: 600; }
+
+.dt-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.dt-row.end { justify-content: flex-end; }
+.dt-card { background: var(--glass), var(--pt-panel); border: 1px solid var(--pt-line); border-radius: 18px; padding: 18px; }
+.dt-card + .dt-card, .dt-card + .dt-panes, .dt-panes + .dt-card, .dt-row + .dt-card { margin-top: 16px; }
+.dt-check { display: flex !important; align-items: center; gap: 10px; color: var(--pt-ink) !important; font-size: 15px !important; min-height: 40px; cursor: pointer; }
+.dt-check input { width: 20px; height: 20px; }
+
+/* status message under an editor */
+.dt-msg { display: block; font-size: 14px; border-radius: 10px; padding: 10px 12px; border: 1px solid var(--pt-line); background: var(--pt-well); color: var(--pt-mute); min-height: 44px; line-height: 1.5; }
+.dt-msg.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--pt-line)); background: color-mix(in srgb, var(--ok) 8%, var(--pt-well)); }
+.dt-msg.err { color: var(--pt-acc); border-color: color-mix(in srgb, var(--pt-acc) 45%, var(--pt-line)); background: var(--pt-acc-soft); }
+.dt-msg code { font-family: var(--font-mono); }
+.dt-msg button { margin-inline-start: 8px; vertical-align: middle; }
+
+/* labelled output values (hashes, JWT claims) */
+.dt-out { display: grid; gap: 10px; }
+.dt-val { display: grid; grid-template-columns: 110px 1fr auto; gap: 12px; align-items: center; border: 1px solid var(--pt-line); border-radius: 12px; padding: 10px 12px; background: var(--pt-well); }
+.dt-val > span { font-size: 13px; color: var(--pt-mute); font-family: var(--font-mono); }
+.dt-val > code { font: 14px/1.5 var(--font-mono); word-break: break-all; color: var(--pt-ink); min-width: 0; }
+.dt-copy.done { border-color: var(--ok) !important; color: var(--ok); }
+
+/* password generator */
+.dt-pw { display: flex; gap: 10px; align-items: stretch; }
+.dt-pw output { flex: 1; min-width: 0; font: 600 clamp(18px, 3vw, 26px)/1.35 var(--font-mono); padding: 14px 16px; border-radius: 14px; border: 1px solid var(--pt-line); background: var(--pt-well); word-break: break-all; color: var(--pt-ink); }
+.dt-meter { height: 8px; border-radius: 99px; background: var(--pt-well); border: 1px solid var(--pt-line); overflow: hidden; }
+.dt-meter i { display: block; height: 100%; width: 0; border-radius: inherit; transition: width .35s ease, background .35s; }
+.dt-range { display: flex; gap: 14px; align-items: center; }
+.dt-range input[type=range] { flex: 1; height: 28px; }
+.dt-range input[type=number] { width: 90px; }
+.dt-grid { display: grid; gap: 4px 18px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.dt-list { display: grid; gap: 6px; margin-top: 12px; }
+.dt-list li { list-style: none; display: flex; gap: 10px; align-items: center; font-family: var(--font-mono); font-size: 14px; border-bottom: 1px solid var(--pt-line); padding: 6px 0; word-break: break-all; }
+.dt-list li span { flex: 1; }
+
+/* regex highlight */
+.dt-hl { font: 14px/1.6 var(--font-mono); white-space: pre-wrap; word-break: break-word; min-height: 120px; max-height: 420px; overflow: auto; border: 1px solid var(--pt-line); border-radius: 10px; padding: 10px 12px; background: var(--pt-well); }
+.dt-hl mark { background: color-mix(in srgb, var(--lab) 30%, transparent); color: inherit; border-radius: 3px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--lab) 60%, transparent); }
+.dt-hl mark:nth-of-type(even) { background: color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent); }
+.dt-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.dt-table th, .dt-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--pt-line); vertical-align: top; }
+.dt-table th { color: var(--pt-mute); font-weight: 500; font-size: 13px; }
+.dt-table td { font-family: var(--font-mono); word-break: break-all; }
+.dt-table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; }
+.dt-flags { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.dt-re { display: flex; align-items: center; gap: 0; border: 1px solid var(--pt-line); border-radius: 10px; background: var(--pt-well); padding-inline: 12px; font: 16px var(--font-mono); }
+.dt-re > span { color: var(--pt-mute); }
+.dt .dt-re input { border: 0; background: transparent; font-size: 16px; }
+
+/* JWT parts */
+.dt-jwt { font: 14px/1.6 var(--font-mono); word-break: break-all; }
+.dt-jwt .h { color: #ff5470; } .dt-jwt .p { color: #a78bfa; } .dt-jwt .s { color: #38bdf8; }
+.dt pre { margin: 0; font: 14px/1.55 var(--font-mono); white-space: pre-wrap; word-break: break-word; border: 1px solid var(--pt-line); border-radius: 10px; padding: 12px; background: var(--pt-well); max-height: 420px; overflow: auto; }
+
+@media (max-width: 800px) {
+  .dt-panes { grid-template-columns: 1fr; }
+  .dt textarea { min-height: 170px; }
+  .dt-val { grid-template-columns: 1fr auto; }
+  .dt-val > span { grid-column: 1 / -1; }
+}

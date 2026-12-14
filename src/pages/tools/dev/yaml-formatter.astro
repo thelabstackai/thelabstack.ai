@@ -1,0 +1,134 @@
+---
+import DevToolLayout from '../../../layouts/DevToolLayout.astro';
+---
+<DevToolLayout
+  slug="yaml-formatter"
+  name="YAML Formatter & Validator"
+  description="Format and validate YAML in your browser, with line and column for errors. Convert YAML to JSON and JSON to YAML."
+  icon="file-code"
+  heading="YAML Formatter & Validator"
+  lead="Paste YAML — a Kubernetes manifest, a CI workflow, any config — to check it and tidy it up. Errors show the line and column, and comments are kept."
+  steps={[
+    ['Paste YAML', 'It is checked as you type against YAML 1.2: bad indentation, duplicate keys, unclosed quotes and more.'],
+    ['Format or convert', 'Re-indent it consistently, or convert it to JSON. Paste JSON and choose YAML to convert the other way.'],
+    ['Copy or download', 'Copy the result or save it. Files with several documents (separated by ---) are supported.'],
+  ]}
+>
+  <div class="dt-row">
+    <button type="button" class="pt-go" id="fmt">Format</button>
+    <div class="dt-seg" id="as" role="group" aria-label="Output format">
+      <button type="button" data-value="yaml" aria-pressed="true">YAML</button>
+      <button type="button" data-value="json" aria-pressed="false">JSON</button>
+    </div>
+    <label class="w-36"><span class="sr-only">Indent</span>
+      <select id="indent" aria-label="Indent"><option value="2" selected>2 spaces</option><option value="4">4 spaces</option></select>
+    </label>
+    <label class="dt-check"><input type="checkbox" id="sort" /> Sort keys</label>
+    <button type="button" id="sample" class="ml-auto">Sample</button>
+  </div>
+
+  <div class="dt-panes mt-4">
+    <div class="dt-pane">
+      <div class="dt-pane-head"><span id="in-label">Input (YAML or JSON)</span><button type="button" class="dt-small" id="clear">Clear</button></div>
+      <textarea id="in" spellcheck="false" placeholder="key: value" aria-labelledby="in-label"></textarea>
+      <div class="dt-msg" id="msg" role="status">Paste YAML to validate it.</div>
+    </div>
+    <div class="dt-pane">
+      <div class="dt-pane-head">
+        <span id="out-label">Result</span>
+        <button type="button" class="dt-small" id="dl">Download</button>
+        <button type="button" class="dt-small dt-copy" data-copy="out">Copy</button>
+      </div>
+      <textarea id="out" readonly aria-labelledby="out-label"></textarea>
+    </div>
+  </div>
+</DevToolLayout>
+
+<script>
+  import { Document, parseAllDocuments, isMap, isSeq, visit } from 'yaml';
+  import { byId, wireCopy, message, selectAt, saveBlob, esc, debounce, segmented } from '../../../lib/dev-tools/client';
+
+  const inp = byId<HTMLTextAreaElement>('in'), out = byId<HTMLTextAreaElement>('out'), msg = byId('msg');
+  const indent = byId<HTMLSelectElement>('indent'), sort = byId<HTMLInputElement>('sort');
+  const as = segmented(byId('as'), () => run());
+
+  function sortDoc(doc: Document) {
+    visit(doc, {
+      Map(_, node) {
+        node.items.sort((a, b) => String((a.key as { value?: unknown })?.value ?? a.key).localeCompare(String((b.key as { value?: unknown })?.value ?? b.key)));
+      },
+    });
+  }
+
+  const looksJson = (t: string) => {
+    if (!/^\s*[[{]/.test(t)) return false;
+    try { JSON.parse(t); return true; } catch { return false; }
+  };
+
+  let errAt: number | null = null;
+  function run() {
+    const text = inp.value;
+    errAt = null;
+    if (!text.trim()) { out.value = ''; return message(msg, '', 'Paste YAML to validate it.'); }
+    const docs = parseAllDocuments(text, { uniqueKeys: true, prettyErrors: true });
+    const list = Array.isArray(docs) ? docs : [];
+    if (!Array.isArray(docs)) { out.value = ''; return message(msg, '', 'Nothing to parse.'); }
+    const err = list.flatMap((d) => d.errors)[0];
+    if (err) {
+      out.value = '';
+      errAt = err.pos[0];
+      const where = err.linePos ? ` at line ${err.linePos[0].line}, column ${err.linePos[0].col}` : '';
+      const first = err.message.split('\n')[0]!.replace(/ at line \d+, column \d+:?$/, '');
+      message(msg, 'err', `✗ Invalid YAML${where}: ${esc(first)} <button type="button" class="dt-small" id="goto">Go to error</button>`);
+      document.getElementById('goto')?.addEventListener('click', () => errAt != null && selectAt(inp, errAt, Math.max(1, err.pos[1] - err.pos[0])));
+      return;
+    }
+    const n = Number(indent.value);
+    if (sort.checked) list.forEach(sortDoc);
+    if (as.get() === 'json') {
+      const values = list.map((d) => d.toJS({ maxAliasCount: 1000 }));
+      out.value = JSON.stringify(values.length === 1 ? values[0] : values, null, n);
+    } else {
+      // JSON pasted in is rebuilt as plain block-style YAML; real YAML keeps its own style (and comments).
+      const docs = looksJson(text) ? [new Document(JSON.parse(text))] : list;
+      if (sort.checked && docs !== list) docs.forEach(sortDoc);
+      out.value = docs.map((d) => d.toString({ indent: n, lineWidth: 0 })).join('').trimEnd() + '\n';
+    }
+    const warn = list.flatMap((d) => d.warnings)[0];
+    const root = list[0]?.contents;
+    const kind = isMap(root) ? `a mapping of ${root.items.length} key${root.items.length === 1 ? '' : 's'}` : isSeq(root) ? `a list of ${root.items.length} item${root.items.length === 1 ? '' : 's'}` : 'a single value';
+    message(msg, 'ok', `✓ Valid YAML — ${list.length > 1 ? `${list.length} documents` : kind}.${warn ? ` Note: ${esc(warn.message.split('\n')[0])}` : ''}${as.get() === 'json' && list.length > 1 ? ' Several documents become a JSON array.' : ''}`);
+  }
+
+  inp.addEventListener('input', debounce(run, 250));
+  byId('fmt').addEventListener('click', run);
+  indent.addEventListener('change', run);
+  sort.addEventListener('change', run);
+  byId('clear').addEventListener('click', () => { inp.value = ''; run(); inp.focus(); });
+  byId('dl').addEventListener('click', () => {
+    if (!out.value) return;
+    const json = as.get() === 'json';
+    saveBlob(new Blob([out.value], { type: json ? 'application/json' : 'application/yaml' }), json ? 'converted.json' : 'formatted.yaml');
+  });
+  byId('sample').addEventListener('click', () => {
+    inp.value = `# Deployment for the portal
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: portal
+    labels: {app: portal, tier: web}
+spec:
+    replicas: 3
+    template:
+        spec:
+            containers:
+                - name: web
+                  image: "thelabstack/portal:1.4"
+                  ports: [{containerPort: 8080}]
+                  env:
+                      - {name: MODE, value: production}
+`;
+    run();
+  });
+  wireCopy();
+</script>

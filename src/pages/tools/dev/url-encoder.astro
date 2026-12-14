@@ -1,0 +1,116 @@
+---
+import DevToolLayout from '../../../layouts/DevToolLayout.astro';
+---
+<DevToolLayout
+  slug="url-encoder"
+  name="URL Encoder/Decoder"
+  description="Percent-encode or decode URLs and query values in your browser, and break a URL into its parts and query parameters."
+  icon="link"
+  heading="URL Encoder/Decoder"
+  lead="Percent-encode text for a URL or query string, or decode it back. Paste a full URL to see its parts and every query parameter, decoded."
+  steps={[
+    ['Pick a direction', 'Encode makes text safe to put in a URL. Decode turns %20-style codes back into readable text.'],
+    ['Choose what you’re encoding', '“Value” encodes everything that isn’t safe in a query value. “Full URL” leaves : / ? & = # alone.'],
+    ['Inspect the URL', 'Paste a full link to see its host, path and each query parameter, decoded.'],
+  ]}
+>
+  <div class="dt-row">
+    <div class="dt-seg" id="mode" role="group" aria-label="Direction">
+      <button type="button" data-value="encode" aria-pressed="true">Encode</button>
+      <button type="button" data-value="decode" aria-pressed="false">Decode</button>
+    </div>
+    <label class="w-56"><span class="sr-only">What to encode</span>
+      <select id="scope" aria-label="What to encode">
+        <option value="component" selected>Value (encodeURIComponent)</option>
+        <option value="uri">Full URL (encodeURI)</option>
+      </select>
+    </label>
+    <label class="dt-check"><input type="checkbox" id="plus" /> Spaces as + (form encoding)</label>
+  </div>
+
+  <div class="dt-panes mt-4">
+    <div class="dt-pane">
+      <div class="dt-pane-head"><span id="in-label">Text</span><button type="button" class="dt-small" id="clear">Clear</button></div>
+      <textarea id="in" class="wrap" spellcheck="false" aria-labelledby="in-label" style="min-height:160px">https://thelabstack.ai/search?q=pdf tools&lang=en&ref=café #top</textarea>
+    </div>
+    <div class="dt-pane">
+      <div class="dt-pane-head">
+        <span id="out-label">Encoded</span>
+        <button type="button" class="dt-small" id="swap" title="Use the result as the new input">⇄ Swap</button>
+        <button type="button" class="dt-small dt-copy" data-copy="out">Copy</button>
+      </div>
+      <textarea id="out" class="wrap" readonly aria-labelledby="out-label" style="min-height:160px"></textarea>
+    </div>
+  </div>
+  <div class="dt-msg mt-3" id="msg" role="status"></div>
+
+  <div class="dt-card" id="parts" hidden>
+    <div class="dt-pane-head"><span>URL parts</span></div>
+    <div class="dt-table-wrap"><table class="dt-table" id="url-table"></table></div>
+  </div>
+</DevToolLayout>
+
+<script>
+  import { byId, wireCopy, message, segmented, esc } from '../../../lib/dev-tools/client';
+
+  const inp = byId<HTMLTextAreaElement>('in'), out = byId<HTMLTextAreaElement>('out'), msg = byId('msg');
+  const scope = byId<HTMLSelectElement>('scope'), plus = byId<HTMLInputElement>('plus');
+  const mode = segmented(byId('mode'), () => render());
+
+  // encodeURIComponent leaves !'()* alone; RFC 3986 reserves them, so encode them too.
+  const strict = (s: string) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+
+  function render() {
+    const enc = mode.get() === 'encode';
+    byId('in-label').textContent = enc ? 'Text' : 'Encoded';
+    byId('out-label').textContent = enc ? 'Encoded' : 'Decoded';
+    const v = inp.value;
+    if (!v) { out.value = ''; message(msg, '', enc ? 'Type text to encode.' : 'Paste encoded text to decode.'); showParts(''); return; }
+    try {
+      if (enc) {
+        let r = scope.value === 'uri' ? encodeURI(v) : strict(v);
+        if (plus.checked) r = r.replace(/%20/g, '+');
+        out.value = r;
+        message(msg, 'ok', `✓ Encoded ${v.length.toLocaleString()} characters → ${r.length.toLocaleString()}.`);
+      } else {
+        const src = plus.checked ? v.replace(/\+/g, ' ') : v;
+        out.value = scope.value === 'uri' ? decodeURI(src) : decodeURIComponent(src);
+        const twice = /%[0-9A-Fa-f]{2}/.test(out.value);
+        message(msg, 'ok', `✓ Decoded.${twice ? ' The result still contains %-codes — it may have been encoded twice; Swap and decode again.' : ''}`);
+      }
+    } catch {
+      out.value = '';
+      const bad = /%(?![0-9A-Fa-f]{2})|%[89A-Fa-f][0-9A-Fa-f](?!%)/.exec(v);
+      message(msg, 'err', `✗ Can’t decode: there is a malformed %-sequence${bad ? ` near “${esc(v.slice(bad.index, bad.index + 6))}”` : ''}. Each % must be followed by two hex digits that form valid UTF-8.`);
+    }
+    showParts(enc ? v : out.value || v);
+  }
+
+  const safe = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
+
+  function showParts(s: string) {
+    let u: URL | null = null;
+    try { if (/^[a-z][a-z0-9+.-]*:\/\//i.test(s.trim())) u = new URL(s.trim()); } catch { u = null; }
+    byId('parts').hidden = !u;
+    if (!u) return;
+    const row = (k: string, v: string) => (v ? `<tr><th>${k}</th><td>${esc(v)}</td></tr>` : '');
+    const params = [...u.searchParams].map(([k, v]) => `<tr><th>?${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
+    byId('url-table').innerHTML =
+      row('Protocol', u.protocol) + row('Host', u.hostname) + row('Port', u.port) + row('Path', safe(u.pathname)) +
+      params + row('Fragment', u.hash ? safe(u.hash.slice(1)) : '') + row('User', u.username);
+  }
+
+  inp.addEventListener('input', render);
+  scope.addEventListener('change', render);
+  plus.addEventListener('change', render);
+  byId('clear').addEventListener('click', () => { inp.value = ''; render(); inp.focus(); });
+  byId('swap').addEventListener('click', () => {
+    if (!out.value) return;
+    const v = out.value;
+    mode.set(mode.get() === 'encode' ? 'decode' : 'encode');
+    inp.value = v;
+    render();
+  });
+  wireCopy();
+  render();
+</script>

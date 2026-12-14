@@ -47,10 +47,10 @@
       "slug": "dev",
       "tagline": "Everyday coding utilities",
       "description": "Formatters, validators, encoders, regex and other daily developer utilities.",
-      "url": "https://dev.thelabstack.ai",
+      "url": "https://thelabstack.ai/tools/dev/",
       "icon": "code-xml",
       "color": "green",
-      "status": "planned"
+      "status": "active"
     },
     {
       "id": "data",
@@ -447,91 +447,97 @@
     },
     {
       "id": "json-formatter",
-      "name": "JSON Formatter",
-      "description": "Beautify and indent JSON data for better readability.",
+      "name": "JSON Formatter & Validator",
+      "description": "Beautify, minify and validate JSON, with the exact line and column of any error.",
       "category": "dev",
-      "url": "https://dev.thelabstack.ai/json-formatter",
+      "url": "https://thelabstack.ai/tools/dev/json-formatter/",
       "tags": [
         "beautify",
         "indent",
         "pretty",
-        "format"
-      ],
-      "icon": "file-json",
-      "status": "coming-soon",
-      "featured": true,
-      "addedDate": "2026-10-18"
-    },
-    {
-      "id": "json-validator",
-      "name": "JSON Validator",
-      "description": "Check JSON syntax and identify structural errors quickly.",
-      "category": "dev",
-      "url": "https://dev.thelabstack.ai/json-validator",
-      "tags": [
+        "format",
         "validate",
         "check",
         "lint",
-        "syntax"
+        "syntax",
+        "minify"
       ],
-      "icon": "file-search",
-      "status": "coming-soon",
-      "addedDate": "2026-10-19"
+      "icon": "file-json",
+      "status": "active",
+      "featured": true,
+      "addedDate": "2026-12-14",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "yaml-formatter",
-      "name": "YAML Formatter",
-      "description": "Format and beautify YAML configuration files.",
+      "name": "YAML Formatter & Validator",
+      "description": "Format and validate YAML configuration files, and convert them to JSON.",
       "category": "dev",
-      "url": "https://dev.thelabstack.ai/yaml-formatter",
+      "url": "https://thelabstack.ai/tools/dev/yaml-formatter/",
       "tags": [
         "beautify",
         "indent",
         "yaml",
-        "format"
+        "format",
+        "validate",
+        "check",
+        "lint",
+        "json"
       ],
       "icon": "file-code",
-      "status": "coming-soon",
-      "addedDate": "2026-10-20"
+      "status": "active",
+      "addedDate": "2026-12-14",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "xml-formatter",
-      "name": "XML Formatter",
-      "description": "Beautify and structure XML documents for readability.",
+      "name": "XML Formatter & Validator",
+      "description": "Beautify, minify and check XML documents for well-formedness errors.",
       "category": "dev",
-      "url": "https://dev.thelabstack.ai/xml-formatter",
+      "url": "https://thelabstack.ai/tools/dev/xml-formatter/",
       "tags": [
         "beautify",
         "indent",
         "xml",
-        "format"
+        "format",
+        "validate",
+        "check",
+        "minify"
       ],
       "icon": "code-xml",
-      "status": "coming-soon",
-      "addedDate": "2026-10-21"
+      "status": "active",
+      "addedDate": "2026-12-14",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "base64",
       "name": "Base64 Encoder/Decoder",
-      "description": "Encode or decode text and files using Base64 standard.",
+      "description": "Encode or decode text and files using Base64, including the URL-safe variant.",
       "category": "dev",
-      "url": "https://dev.thelabstack.ai/base64",
+      "url": "https://thelabstack.ai/tools/dev/base64/",
       "tags": [
         "encode",
         "decode",
         "base64",
-        "convert"
+        "convert",
+        "url-safe",
+        "file"
       ],
       "icon": "binary",
-      "status": "coming-soon",
-      "addedDate": "2026-10-22"
+      "status": "active",
+      "addedDate": "2026-12-14",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "url-encoder",
       "name": "URL Encoder/Decoder",
       "description": "Encode or decode URL components for safe web transmission.",
       "category": "dev",
-      "url": "https://dev.thelabstack.ai/url-encoder",
+      "url": "https://thelabstack.ai/tools/dev/url-encoder/",
       "tags": [
         "encode",
         "decode",
@@ -539,15 +545,17 @@
         "escape"
       ],
       "icon": "link",
-      "status": "coming-soon",
-      "addedDate": "2026-10-23"
+      "status": "active",
+      "addedDate": "2026-12-14",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "regex-tester",
       "name": "Regex Tester",
       "description": "Test and debug regular expressions against sample text.",
       "category": "dev",
-      "url": "https://dev.thelabstack.ai/regex-tester",
+      "url": "https://thelabstack.ai/tools/dev/regex-tester/",
       "tags": [
         "regex",
         "pattern",
@@ -555,16 +563,18 @@
         "test"
       ],
       "icon": "regex",
-      "status": "coming-soon",
+      "status": "active",
       "featured": true,
-      "addedDate": "2026-10-24"
+      "addedDate": "2026-12-14",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "jwt-decoder",
       "name": "JWT Decoder",
-      "description": "Decode and inspect JSON Web Token payloads and headers.",
+      "description": "Decode and inspect JSON Web Token headers, payloads and expiry times.",
       "category": "dev",
-      "url": "https://dev.thelabstack.ai/jwt-decoder",
+      "url": "https://thelabstack.ai/tools/dev/jwt-decoder/",
       "tags": [
         "jwt",
         "token",
@@ -572,31 +582,17 @@
         "auth"
       ],
       "icon": "key-round",
-      "status": "coming-soon",
-      "addedDate": "2026-10-25"
-    },
-    {
-      "id": "uuid-generator",
-      "name": "UUID Generator",
-      "description": "Generate unique identifiers in various UUID versions.",
-      "category": "dev",
-      "url": "https://dev.thelabstack.ai/uuid-generator",
-      "tags": [
-        "uuid",
-        "guid",
-        "id",
-        "generate"
-      ],
-      "icon": "hash",
-      "status": "coming-soon",
-      "addedDate": "2026-10-26"
+      "status": "active",
+      "addedDate": "2026-12-14",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "hash-generator",
       "name": "Hash Generator",
-      "description": "Generate MD5, SHA-1, and SHA-256 hashes for text.",
+      "description": "Generate MD5, SHA-1 and SHA-256 hashes for text or files.",
       "category": "dev",
-      "url": "https://dev.thelabstack.ai/hash-generator",
+      "url": "https://thelabstack.ai/tools/dev/hash-generator/",
       "tags": [
         "hash",
         "md5",
@@ -604,8 +600,10 @@
         "checksum"
       ],
       "icon": "fingerprint",
-      "status": "coming-soon",
-      "addedDate": "2026-10-27"
+      "status": "active",
+      "addedDate": "2026-12-14",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "homeroom",
@@ -924,18 +922,23 @@
     {
       "id": "password-generator",
       "name": "Password Generator",
-      "description": "Create strong, random passwords with custom complexity rules.",
-      "category": "security",
-      "url": "https://security.thelabstack.ai/password-generator",
+      "description": "Create strong random passwords: choose the length and which letters, numbers and symbols to use.",
+      "category": "dev",
+      "url": "https://thelabstack.ai/tools/dev/password-generator/",
       "tags": [
         "password",
         "generate",
         "random",
-        "secure"
+        "secure",
+        "passphrase",
+        "strong"
       ],
-      "icon": "key-round",
-      "status": "coming-soon",
-      "addedDate": "2026-11-16"
+      "icon": "rectangle-ellipsis",
+      "status": "active",
+      "addedDate": "2026-12-14",
+      "featured": true,
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "hash-checker",

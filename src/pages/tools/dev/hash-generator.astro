@@ -1,0 +1,106 @@
+---
+import DevToolLayout from '../../../layouts/DevToolLayout.astro';
+---
+<DevToolLayout
+  slug="hash-generator"
+  name="Hash Generator"
+  description="Generate MD5, SHA-1, SHA-256 and SHA-512 hashes of text or files in your browser, and compare against an expected hash."
+  icon="fingerprint"
+  heading="Hash Generator"
+  lead="Get the MD5, SHA-1 and SHA-256 hash of any text or file as you type. Paste an expected hash to check that a download matches."
+  steps={[
+    ['Type text or pick a file', 'Text is hashed as UTF-8. A file is hashed byte for byte, so you can check a download.'],
+    ['Hashes update live', 'MD5, SHA-1, SHA-256 and SHA-512 are worked out on your device with the browser’s own crypto.'],
+    ['Compare', 'Paste the hash a website publishes; the matching row lights up.'],
+  ]}
+>
+  <div class="dt-pane">
+    <div class="dt-pane-head">
+      <span id="in-label">Text</span>
+      <button type="button" class="dt-small" id="pick-btn">Hash a file…</button>
+      <input type="file" id="pick" hidden />
+      <button type="button" class="dt-small" id="clear">Clear</button>
+    </div>
+    <textarea id="in" class="wrap" spellcheck="false" placeholder="Type or paste text to hash…" aria-labelledby="in-label" style="min-height:160px"></textarea>
+  </div>
+
+  <div class="dt-row mt-3">
+    <label class="dt-check"><input type="checkbox" id="upper" /> Uppercase</label>
+    <span class="pt-hint" id="info" aria-live="polite"></span>
+  </div>
+
+  <div class="dt-out mt-3" id="rows"></div>
+
+  <label class="mt-5">Compare with an expected hash
+    <input type="text" id="cmp" spellcheck="false" autocomplete="off" placeholder="Paste a hash to check it" />
+  </label>
+  <div class="dt-msg mt-2" id="cmp-msg" role="status" hidden></div>
+
+  <p class="pt-hint mt-4">MD5 and SHA-1 are fine for checksums but are broken for security. Never use any of these on their own to store passwords.</p>
+</DevToolLayout>
+
+<script>
+  import { byId, wireCopy, message, size, esc } from '../../../lib/dev-tools/client';
+  import { md5 } from '../../../lib/dev-tools/md5';
+
+  const ALGOS = [
+    ['MD5', null],
+    ['SHA-1', 'SHA-1'],
+    ['SHA-256', 'SHA-256'],
+    ['SHA-512', 'SHA-512'],
+  ] as const;
+  const inp = byId<HTMLTextAreaElement>('in'), rows = byId('rows'), upper = byId<HTMLInputElement>('upper');
+  const cmp = byId<HTMLInputElement>('cmp'), cmpMsg = byId('cmp-msg'), pick = byId<HTMLInputElement>('pick');
+  let file: { name: string; bytes: Uint8Array } | null = null;
+  let hashes: Record<string, string> = {};
+  let run = 0;
+
+  rows.innerHTML = ALGOS.map(([n], i) => `<div class="dt-val" data-algo="${n}"><span>${n}</span><code id="h${i}">—</code><button type="button" class="dt-small dt-copy" data-copy="h${i}">Copy</button></div>`).join('');
+  wireCopy(rows);
+
+  const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+  async function update() {
+    const id = ++run;
+    const bytes = file ? file.bytes : new TextEncoder().encode(inp.value);
+    const out: Record<string, string> = {};
+    for (const [name, algo] of ALGOS) out[name] = algo ? hex(await crypto.subtle.digest(algo, bytes as BufferSource)) : md5(bytes);
+    if (id !== run) return;
+    hashes = out;
+    ALGOS.forEach(([n], i) => (byId(`h${i}`).textContent = upper.checked ? out[n]!.toUpperCase() : out[n]!));
+    byId('info').textContent = file ? `${file.name} · ${size(file.bytes.length)}` : `${bytes.length.toLocaleString()} bytes (UTF-8)${bytes.length ? '' : ' — this is the hash of empty text'}`;
+    compare();
+  }
+
+  function compare() {
+    const want = cmp.value.trim().toLowerCase().replace(/^(md5|sha-?1|sha-?256|sha-?512)[:\s]+/, '');
+    rows.querySelectorAll<HTMLElement>('.dt-val').forEach((r) => (r.style.borderColor = ''));
+    if (!want) return (cmpMsg.hidden = true);
+    cmpMsg.hidden = false;
+    const hit = ALGOS.find(([n]) => hashes[n] === want);
+    if (hit) {
+      (rows.querySelector(`[data-algo="${hit[0]}"]`) as HTMLElement).style.borderColor = 'var(--ok)';
+      message(cmpMsg, 'ok', `✓ Match — this is the ${hit[0]} hash.`);
+    } else if (!/^[0-9a-f]+$/.test(want)) message(cmpMsg, 'err', 'That doesn’t look like a hex hash (only 0–9 and a–f).');
+    else message(cmpMsg, 'err', `✗ No match. A ${esc(want.length * 4)}-bit hash was pasted; none of the hashes above equal it.`);
+  }
+
+  inp.addEventListener('input', () => void update());
+  upper.addEventListener('change', () => void update());
+  cmp.addEventListener('input', compare);
+  byId('clear').addEventListener('click', () => { file = null; inp.value = ''; inp.readOnly = false; byId('in-label').textContent = 'Text'; void update(); inp.focus(); });
+  byId('pick-btn').addEventListener('click', () => pick.click());
+  pick.addEventListener('change', async () => {
+    const f = pick.files?.[0];
+    pick.value = '';
+    if (!f) return;
+    if (f.size > 500 * 1048576) { byId('info').textContent = 'Files over 500 MB are too large to hash in the browser.'; return; }
+    byId('info').textContent = `Reading ${f.name}…`;
+    file = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) };
+    byId('in-label').textContent = `File: ${f.name}`;
+    inp.value = `(${f.name}, ${size(f.size)}) — Clear to hash text instead.`;
+    inp.readOnly = true;
+    void update();
+  });
+  void update();
+</script>

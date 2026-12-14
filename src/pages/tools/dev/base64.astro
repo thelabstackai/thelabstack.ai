@@ -1,0 +1,150 @@
+---
+import DevToolLayout from '../../../layouts/DevToolLayout.astro';
+---
+<DevToolLayout
+  slug="base64"
+  name="Base64 Encoder/Decoder"
+  description="Encode text or files to Base64 and decode Base64 back to text or a file, in your browser. Supports UTF-8 and URL-safe Base64."
+  icon="binary"
+  heading="Base64 Encoder/Decoder"
+  lead="Turn text or a file into Base64, or decode Base64 back. Handles emoji and every language (UTF-8), plus the URL-safe variant used in tokens and links."
+  steps={[
+    ['Pick a direction', 'Encode turns text into Base64. Decode turns Base64 back into text — or into a file you can download.'],
+    ['Paste or choose a file', 'The result updates as you type. Files up to about 50 MB are fine.'],
+    ['Copy or download', 'Copy the result, swap it back into the input, or save decoded data as a file.'],
+  ]}
+>
+  <div class="dt-row">
+    <div class="dt-seg" id="mode" role="group" aria-label="Direction">
+      <button type="button" data-value="encode" aria-pressed="true">Encode</button>
+      <button type="button" data-value="decode" aria-pressed="false">Decode</button>
+    </div>
+    <label class="dt-check"><input type="checkbox" id="urlsafe" /> URL-safe (- _ and no padding)</label>
+    <label class="dt-check" id="wrap-wrap"><input type="checkbox" id="wrap76" /> Break lines every 76 characters</label>
+  </div>
+
+  <div class="dt-panes mt-4">
+    <div class="dt-pane">
+      <div class="dt-pane-head">
+        <span id="in-label">Text</span>
+        <button type="button" class="dt-small" id="pick-btn">Choose file…</button>
+        <input type="file" id="pick" hidden />
+        <button type="button" class="dt-small" id="clear">Clear</button>
+      </div>
+      <textarea id="in" class="wrap" spellcheck="false" placeholder="Type or paste here…" aria-labelledby="in-label"></textarea>
+    </div>
+    <div class="dt-pane">
+      <div class="dt-pane-head">
+        <span id="out-label">Base64</span>
+        <button type="button" class="dt-small" id="swap" title="Use the result as the new input">⇄ Swap</button>
+        <button type="button" class="dt-small" id="dl" hidden>Download</button>
+        <button type="button" class="dt-small dt-copy" data-copy="out">Copy</button>
+      </div>
+      <textarea id="out" class="wrap" readonly aria-labelledby="out-label"></textarea>
+    </div>
+  </div>
+  <div class="dt-msg mt-3" id="msg" role="status">Type or paste text, or choose a file.</div>
+</DevToolLayout>
+
+<script>
+  import { byId, wireCopy, segmented, message, bytesToB64, b64ToBytes, toUrlSafe, saveBlob, size, esc } from '../../../lib/dev-tools/client';
+
+  const inp = byId<HTMLTextAreaElement>('in'), out = byId<HTMLTextAreaElement>('out'), msg = byId('msg');
+  const urlsafe = byId<HTMLInputElement>('urlsafe'), wrap76 = byId<HTMLInputElement>('wrap76');
+  const dl = byId('dl'), pick = byId<HTMLInputElement>('pick');
+  let file: { name: string; bytes: Uint8Array } | null = null;
+  let decoded: Uint8Array | null = null;
+
+  const mode = segmented(byId('mode'), () => { file = null; render(); });
+
+  function encode(bytes: Uint8Array) {
+    let s = bytesToB64(bytes);
+    if (urlsafe.checked) s = toUrlSafe(s);
+    if (wrap76.checked) s = s.replace(/.{76}/g, '$&\n').trimEnd();
+    return s;
+  }
+
+  function render() {
+    const enc = mode.get() === 'encode';
+    byId('in-label').textContent = enc ? (file ? `File: ${file.name}` : 'Text') : 'Base64';
+    byId('out-label').textContent = enc ? 'Base64' : 'Decoded text';
+    byId('pick-btn').hidden = !enc;
+    byId('wrap-wrap').hidden = !enc;
+    inp.readOnly = !!file;
+    dl.hidden = true;
+    decoded = null;
+    if (enc) {
+      if (file) {
+        out.value = encode(file.bytes);
+        return message(msg, 'ok', `Encoded ${esc(file.name)} (${size(file.bytes.length)}) → ${size(out.value.length)} of Base64.`);
+      }
+      if (!inp.value) { out.value = ''; return message(msg, '', 'Type or paste text, or choose a file.'); }
+      const bytes = new TextEncoder().encode(inp.value);
+      out.value = encode(bytes);
+      return message(msg, 'ok', `${bytes.length.toLocaleString()} bytes of UTF-8 → ${out.value.replace(/\n/g, '').length.toLocaleString()} Base64 characters.`);
+    }
+    // decode
+    const src = inp.value.trim().replace(/^data:[^,]*;base64,/i, '');
+    if (!src) { out.value = ''; return message(msg, '', 'Paste Base64 to decode. A data: URL works too.'); }
+    try {
+      const bytes = b64ToBytes(src);
+      decoded = bytes;
+      dl.hidden = false;
+      try {
+        out.value = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        message(msg, 'ok', `Decoded ${bytes.length.toLocaleString()} bytes of UTF-8 text.`);
+      } catch {
+        out.value = '';
+        message(msg, '', `Decoded ${size(bytes.length)} of binary data (not readable text${sniff(bytes)}). Use Download to save it as a file.`);
+      }
+    } catch (e) {
+      out.value = '';
+      message(msg, 'err', esc((e as Error).message));
+    }
+  }
+
+  /** Guess a file type from its first bytes, for the download name. */
+  function kind(b: Uint8Array): [string, string] {
+    const h = [...b.subarray(0, 12)].map((x) => x.toString(16).padStart(2, '0')).join('');
+    if (h.startsWith('89504e47')) return ['PNG image', 'png'];
+    if (h.startsWith('ffd8ff')) return ['JPEG image', 'jpg'];
+    if (h.startsWith('47494638')) return ['GIF image', 'gif'];
+    if (h.startsWith('25504446')) return ['PDF', 'pdf'];
+    if (h.startsWith('504b0304')) return ['ZIP archive', 'zip'];
+    if (h.startsWith('52494646') && h.slice(16, 24) === '57454250') return ['WebP image', 'webp'];
+    if (h.startsWith('1f8b')) return ['gzip data', 'gz'];
+    return ['', 'bin'];
+  }
+  const sniff = (b: Uint8Array) => (kind(b)[0] ? ` — looks like a ${kind(b)[0]}` : '');
+
+  inp.addEventListener('input', render);
+  urlsafe.addEventListener('change', render);
+  wrap76.addEventListener('change', render);
+  byId('clear').addEventListener('click', () => { file = null; inp.value = ''; inp.readOnly = false; render(); inp.focus(); });
+  byId('pick-btn').addEventListener('click', () => pick.click());
+  pick.addEventListener('change', async () => {
+    const f = pick.files?.[0];
+    pick.value = '';
+    if (!f) return;
+    if (f.size > 50 * 1048576) return message(msg, 'err', 'That file is over 50 MB, which is too large to encode in the browser comfortably.');
+    file = { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) };
+    inp.value = `(${f.name}, ${size(f.size)}) — Clear to type text instead.`;
+    render();
+  });
+  byId('swap').addEventListener('click', () => {
+    if (!out.value) return;
+    const v = out.value;
+    file = null;
+    mode.set(mode.get() === 'encode' ? 'decode' : 'encode');
+    inp.value = v;
+    render();
+  });
+  dl.addEventListener('click', () => {
+    if (!decoded) return;
+    const [, ext] = kind(decoded);
+    const isText = !!out.value;
+    saveBlob(new Blob([decoded as BlobPart]), `decoded.${isText ? 'txt' : ext}`);
+  });
+  wireCopy();
+  render();
+</script>

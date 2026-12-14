@@ -1,0 +1,150 @@
+---
+import DevToolLayout from '../../../layouts/DevToolLayout.astro';
+---
+<DevToolLayout
+  slug="jwt-decoder"
+  name="JWT Decoder"
+  description="Decode JSON Web Tokens in your browser: header, payload, readable expiry times, and an optional HMAC signature check."
+  icon="key-round"
+  heading="JWT Decoder"
+  lead="Paste a JSON Web Token to read its header and payload, see when it was issued and when it expires, and optionally check an HS256/384/512 signature."
+  steps={[
+    ['Paste a token', 'The three parts are coloured and decoded as you type. A “Bearer ” prefix is fine.'],
+    ['Read the claims', 'Times like exp, iat and nbf are shown as dates, with whether the token has expired.'],
+    ['Check the signature', 'For HS256/384/512 tokens, enter the secret to verify it. Your token and secret never leave this page.'],
+  ]}
+>
+  <div class="dt-pane">
+    <div class="dt-pane-head"><span id="in-label">Token</span><button type="button" id="sample" class="dt-small">Sample</button><button type="button" class="dt-small" id="clear">Clear</button></div>
+    <textarea id="in" class="wrap" spellcheck="false" placeholder="eyJhbGciOi…" aria-labelledby="in-label" style="min-height:120px"></textarea>
+  </div>
+  <div class="dt-msg mt-3" id="msg" role="status">Paste a token to decode it.</div>
+
+  <div id="parts" hidden>
+    <div class="dt-card mt-4"><p class="dt-jwt" id="colored" aria-label="Token parts"></p></div>
+
+    <div class="dt-panes mt-4">
+      <div class="dt-pane">
+        <div class="dt-pane-head"><span style="color:#ff5470">Header</span><button type="button" class="dt-small dt-copy" data-copy="header">Copy</button></div>
+        <pre id="header"></pre>
+      </div>
+      <div class="dt-pane">
+        <div class="dt-pane-head"><span style="color:#a78bfa">Payload</span><button type="button" class="dt-small dt-copy" data-copy="payload">Copy</button></div>
+        <pre id="payload"></pre>
+      </div>
+    </div>
+
+    <div class="dt-card" id="claims-card">
+      <div class="dt-pane-head"><span>Claims</span></div>
+      <div class="dt-table-wrap"><table class="dt-table" id="claims"></table></div>
+    </div>
+
+    <div class="dt-card">
+      <div class="dt-pane-head"><span style="color:#38bdf8">Signature</span></div>
+      <div id="hmac">
+        <label>Secret
+          <input type="text" id="secret" spellcheck="false" autocomplete="off" placeholder="The shared secret used to sign the token" />
+        </label>
+        <label class="dt-check mt-1"><input type="checkbox" id="b64secret" /> The secret is Base64-encoded</label>
+      </div>
+      <div class="dt-msg mt-2" id="sig-msg" role="status"></div>
+    </div>
+  </div>
+</DevToolLayout>
+
+<script>
+  import { byId, wireCopy, message, esc, b64ToBytes, bytesToB64, toUrlSafe, debounce } from '../../../lib/dev-tools/client';
+
+  const inp = byId<HTMLTextAreaElement>('in'), msg = byId('msg'), parts = byId('parts');
+  const secret = byId<HTMLInputElement>('secret'), b64secret = byId<HTMLInputElement>('b64secret'), sigMsg = byId('sig-msg');
+  const HS: Record<string, string> = { HS256: 'SHA-256', HS384: 'SHA-384', HS512: 'SHA-512' };
+  const TIME_CLAIMS: Record<string, string> = { exp: 'Expires', iat: 'Issued at', nbf: 'Not before', auth_time: 'Signed in at' };
+  const NAMES: Record<string, string> = { iss: 'Issuer', sub: 'Subject', aud: 'Audience', jti: 'Token ID', azp: 'Authorized party', scope: 'Scope', email: 'Email', name: 'Name' };
+  let token: { h: string; p: string; s: string; alg: string } | null = null;
+
+  const decodePart = (s: string, what: string) => {
+    let bytes: Uint8Array;
+    try { bytes = b64ToBytes(s); } catch { throw new Error(`The ${what} isn’t valid Base64URL.`); }
+    const text = new TextDecoder().decode(bytes);
+    try { return JSON.parse(text) as Record<string, unknown>; } catch { throw new Error(`The ${what} decodes, but isn’t JSON.`); }
+  };
+
+  function ago(sec: number) {
+    const d = Math.abs(sec), f = (n: number, u: string) => `${n} ${u}${n === 1 ? '' : 's'}`;
+    const s = d < 60 ? f(Math.round(d), 'second') : d < 3600 ? f(Math.round(d / 60), 'minute') : d < 86400 ? f(Math.round(d / 3600), 'hour') : f(Math.round(d / 86400), 'day');
+    return sec < 0 ? `${s} ago` : `in ${s}`;
+  }
+
+  function decode() {
+    const raw = inp.value.trim().replace(/^Bearer\s+/i, '');
+    token = null;
+    if (!raw) { parts.hidden = true; return message(msg, '', 'Paste a token to decode it.'); }
+    const seg = raw.split('.');
+    if (seg.length === 5) { parts.hidden = true; return message(msg, 'err', 'This is an encrypted token (JWE, five parts). Its payload can only be read with the decryption key.'); }
+    if (seg.length !== 3) { parts.hidden = true; return message(msg, 'err', `A JWT has three parts separated by dots; this has ${seg.length}.`); }
+    try {
+      const header = decodePart(seg[0]!, 'header');
+      const payload = decodePart(seg[1]!, 'payload');
+      const alg = String(header.alg ?? '');
+      token = { h: seg[0]!, p: seg[1]!, s: seg[2]!, alg };
+      parts.hidden = false;
+      byId('colored').innerHTML = `<span class="h">${esc(seg[0])}</span>.<span class="p">${esc(seg[1])}</span>.<span class="s">${esc(seg[2])}</span>`;
+      byId('header').textContent = JSON.stringify(header, null, 2);
+      byId('payload').textContent = JSON.stringify(payload, null, 2);
+
+      const now = Date.now() / 1000;
+      const rows: string[] = [];
+      for (const [k, v] of Object.entries(payload)) {
+        if (k in TIME_CLAIMS && typeof v === 'number') {
+          const when = new Date(v * 1000);
+          rows.push(`<tr><th>${TIME_CLAIMS[k]} <code>${k}</code></th><td>${esc(when.toLocaleString())} <span class="pt-hint">(${ago(v - now)})</span></td></tr>`);
+        } else if (k in NAMES) rows.push(`<tr><th>${NAMES[k]} <code>${k}</code></th><td>${esc(typeof v === 'string' ? v : JSON.stringify(v))}</td></tr>`);
+      }
+      byId('claims').innerHTML = rows.join('');
+      byId('claims-card').hidden = !rows.length;
+
+      const exp = typeof payload.exp === 'number' ? payload.exp : null;
+      const nbf = typeof payload.nbf === 'number' ? payload.nbf : null;
+      const status = exp != null && exp < now ? ['err', `Expired ${ago(exp - now)}.`] : nbf != null && nbf > now ? ['err', `Not valid yet — starts ${ago(nbf - now)}.`] : exp != null ? ['ok', `Not expired — expires ${ago(exp - now)}.`] : ['', 'No expiry (exp) claim.'];
+      message(msg, status[0] as '' | 'ok' | 'err', `${status[0] === 'err' ? '⚠' : '✓'} Decoded · algorithm <code>${esc(alg || 'none')}</code> · ${esc(status[1])}`);
+      void verify();
+    } catch (e) {
+      parts.hidden = true;
+      message(msg, 'err', `✗ ${esc((e as Error).message)}`);
+    }
+  }
+
+  async function verify() {
+    if (!token) return;
+    const hash = HS[token.alg];
+    byId('hmac').hidden = !hash;
+    if (token.alg === 'none' || !token.s) return message(sigMsg, 'err', 'This token is unsigned (alg “none”). Never accept it as proof of anything.');
+    if (!hash) return message(sigMsg, '', `Signed with ${esc(token.alg)}, which uses a public/private key pair. Checking it needs the issuer’s public key and isn’t supported here — decoding never proves a token is genuine.`);
+    if (!secret.value) return message(sigMsg, '', 'Enter the secret to check the signature. Without it, anyone could have written this payload.');
+    let key: Uint8Array;
+    try { key = b64secret.checked ? b64ToBytes(secret.value) : new TextEncoder().encode(secret.value); }
+    catch { return message(sigMsg, 'err', 'The secret isn’t valid Base64.'); }
+    const k = await crypto.subtle.importKey('raw', key as BufferSource, { name: 'HMAC', hash }, false, ['sign']);
+    const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`${token.h}.${token.p}`)));
+    const ok = toUrlSafe(bytesToB64(sig)) === token.s.replace(/=+$/, '');
+    message(sigMsg, ok ? 'ok' : 'err', ok ? '✓ Signature verified with this secret.' : '✗ Invalid signature — the secret is wrong or the token was changed.');
+  }
+
+  inp.addEventListener('input', debounce(decode, 120));
+  secret.addEventListener('input', debounce(() => void verify(), 150));
+  b64secret.addEventListener('change', () => void verify());
+  byId('clear').addEventListener('click', () => { inp.value = ''; decode(); inp.focus(); });
+  byId('sample').addEventListener('click', async () => {
+    // A fresh HS256 sample signed with the secret "your-256-bit-secret", valid for an hour.
+    const enc = (o: object) => toUrlSafe(bytesToB64(new TextEncoder().encode(JSON.stringify(o))));
+    const now = Math.floor(Date.now() / 1000);
+    const h = enc({ alg: 'HS256', typ: 'JWT' });
+    const p = enc({ sub: '1234567890', name: 'Ada Lovelace', iss: 'https://thelabstack.ai', iat: now, exp: now + 3600 });
+    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('your-256-bit-secret'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const s = toUrlSafe(bytesToB64(new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`${h}.${p}`)))));
+    inp.value = `${h}.${p}.${s}`;
+    secret.value = 'your-256-bit-secret';
+    decode();
+  });
+  wireCopy();
+</script>

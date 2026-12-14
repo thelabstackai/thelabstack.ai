@@ -1,0 +1,159 @@
+---
+import DevToolLayout from '../../../layouts/DevToolLayout.astro';
+---
+<DevToolLayout
+  slug="regex-tester"
+  name="Regex Tester"
+  description="Test JavaScript regular expressions live: highlighted matches, capture groups, named groups and replace, in your browser."
+  icon="regex"
+  heading="Regex Tester"
+  lead="Write a regular expression and see every match highlighted as you type, with capture groups and a replace preview. Uses JavaScript’s regex engine."
+  steps={[
+    ['Write a pattern', 'Type it without the slashes and tick the flags you need. Syntax errors are explained straight away.'],
+    ['Paste test text', 'Matches are highlighted and listed with their position and every capture group, named ones too.'],
+    ['Try a replacement', 'Use $1, $2 or $<name> to preview a replace. Slow patterns are stopped after a second, so the page never freezes.'],
+  ]}
+>
+  <div class="dt-card">
+    <label for="re">Regular expression</label>
+    <div class="dt-re mt-1">
+      <span aria-hidden="true">/</span>
+      <input type="text" id="re" spellcheck="false" autocomplete="off" value="(?<user>[\w.+-]+)@(?<domain>[\w-]+(?:\.[\w-]+)+)" />
+      <span aria-hidden="true">/</span><span id="flag-view" aria-hidden="true">g</span>
+    </div>
+    <div class="dt-flags mt-3" role="group" aria-label="Flags">
+      <label class="dt-check" title="Find all matches, not just the first"><input type="checkbox" data-flag="g" checked /> g · global</label>
+      <label class="dt-check"><input type="checkbox" data-flag="i" /> i · ignore case</label>
+      <label class="dt-check" title="^ and $ match at each line"><input type="checkbox" data-flag="m" /> m · multiline</label>
+      <label class="dt-check" title=". matches newlines too"><input type="checkbox" data-flag="s" /> s · dot all</label>
+      <label class="dt-check"><input type="checkbox" data-flag="u" /> u · unicode</label>
+      <label class="dt-check" title="Match only at lastIndex"><input type="checkbox" data-flag="y" /> y · sticky</label>
+    </div>
+    <div class="dt-msg mt-3" id="msg" role="status"></div>
+  </div>
+
+  <div class="dt-panes mt-4">
+    <div class="dt-pane">
+      <div class="dt-pane-head"><span id="text-label">Test text</span></div>
+      <textarea id="text" class="wrap" spellcheck="false" aria-labelledby="text-label">Contact us at hello@thelabstack.ai or support@example.com.
+Old address: first.last+news@mail.example.co.uk (no longer read).</textarea>
+    </div>
+    <div class="dt-pane">
+      <div class="dt-pane-head"><span id="hl-label">Matches highlighted</span></div>
+      <div class="dt-hl" id="hl" aria-labelledby="hl-label"></div>
+    </div>
+  </div>
+
+  <div class="dt-card">
+    <div class="dt-pane-head"><span id="count">Matches</span></div>
+    <div class="dt-table-wrap"><table class="dt-table" id="table"></table></div>
+  </div>
+
+  <div class="dt-card">
+    <label>Replace with <span class="pt-hint">($1, $2… for groups, $&lt;name&gt; for named groups, $&amp; for the whole match)</span>
+      <input type="text" id="rep" spellcheck="false" autocomplete="off" value="$<user> at $<domain>" />
+    </label>
+    <div class="dt-pane-head mt-3"><span>Result</span><button type="button" class="dt-small dt-copy" data-copy="rep-out">Copy</button></div>
+    <pre id="rep-out"></pre>
+  </div>
+</DevToolLayout>
+
+<script>
+  import { byId, wireCopy, message, esc, debounce } from '../../../lib/dev-tools/client';
+
+  type Match = { i: number; text: string; groups: (string | undefined)[]; named: Record<string, string | undefined> | null };
+  type Result = { ok: true; matches: Match[]; capped: boolean; replaced: string } | { ok: false; error: string };
+
+  // Matching runs in a worker so a runaway pattern (catastrophic backtracking) can be stopped instead of freezing the tab.
+  const WORKER = `
+    onmessage = (e) => {
+      const { src, flags, text, rep } = e.data;
+      let re;
+      try { re = new RegExp(src, flags); } catch (err) { postMessage({ ok: false, error: err.message }); return; }
+      const matches = []; let capped = false;
+      const take = (m) => matches.push({ i: m.index, text: m[0], groups: m.slice(1), named: m.groups ? { ...m.groups } : null });
+      if (re.global) { for (const m of text.matchAll(re)) { if (matches.length >= 2000) { capped = true; break; } take(m); } }
+      else { const m = re.exec(text); if (m) take(m); }
+      let replaced = '';
+      try { replaced = text.replace(re, rep); } catch (err) { replaced = ''; }
+      postMessage({ ok: true, matches, capped, replaced });
+    };`;
+  const workerUrl = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' }));
+  let worker: Worker | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const reIn = byId<HTMLInputElement>('re'), text = byId<HTMLTextAreaElement>('text'), rep = byId<HTMLInputElement>('rep');
+  const msg = byId('msg'), hl = byId('hl'), table = byId('table');
+  const flagBoxes = [...document.querySelectorAll<HTMLInputElement>('[data-flag]')];
+  const flags = () => flagBoxes.filter((b) => b.checked).map((b) => b.dataset.flag).join('');
+
+  function exec(): Promise<Result | 'timeout'> {
+    worker?.terminate();
+    clearTimeout(timer);
+    worker = new Worker(workerUrl);
+    return new Promise((resolve) => {
+      timer = setTimeout(() => { worker?.terminate(); worker = null; resolve('timeout'); }, 1000);
+      worker!.onmessage = (e) => { clearTimeout(timer); resolve(e.data as Result); };
+    });
+  }
+
+  let run = 0;
+  async function update() {
+    const id = ++run;
+    const f = flags();
+    byId('flag-view').textContent = f;
+    const src = reIn.value;
+    if (!src) {
+      message(msg, '', 'Type a pattern to start.');
+      hl.textContent = text.value;
+      table.innerHTML = '';
+      byId('count').textContent = 'Matches';
+      byId('rep-out').textContent = text.value;
+      return;
+    }
+    const p = exec();
+    worker!.postMessage({ src, flags: f, text: text.value, rep: rep.value });
+    const res = await p;
+    if (id !== run) return;
+    if (res === 'timeout') {
+      message(msg, 'err', '✗ The pattern took over a second on this text and was stopped. It probably backtracks catastrophically — look for nested quantifiers like (a+)+.');
+      return;
+    }
+    if (!res.ok) {
+      message(msg, 'err', `✗ ${esc(res.error.replace(/^Invalid regular expression: /, ''))}`);
+      hl.textContent = text.value;
+      table.innerHTML = '';
+      byId('count').textContent = 'Matches';
+      return;
+    }
+    const { matches, capped, replaced } = res;
+    message(msg, matches.length ? 'ok' : '', matches.length ? `✓ ${matches.length.toLocaleString()}${capped ? '+' : ''} match${matches.length === 1 ? '' : 'es'}${capped ? ' (showing the first 2,000)' : ''}.` : 'No matches.');
+
+    // highlight
+    let html = '', at = 0;
+    const t = text.value;
+    for (const m of matches) {
+      html += esc(t.slice(at, m.i));
+      html += m.text ? `<mark title="Match at ${m.i}">${esc(m.text)}</mark>` : '<mark title="Empty match" style="padding:0 1px"></mark>';
+      at = m.i + m.text.length;
+    }
+    hl.innerHTML = html + esc(t.slice(at));
+
+    // table
+    const groupCount = Math.max(0, ...matches.map((m) => m.groups.length));
+    byId('count').textContent = `${matches.length.toLocaleString()} match${matches.length === 1 ? '' : 'es'}`;
+    if (!matches.length) { table.innerHTML = ''; } else {
+      const named = matches[0]!.named ? Object.keys(matches[0]!.named) : [];
+      const head = `<tr><th>#</th><th>Index</th><th>Match</th>${Array.from({ length: groupCount }, (_, i) => `<th>Group ${i + 1}</th>`).join('')}${named.map((n) => `<th>&lt;${esc(n)}&gt;</th>`).join('')}</tr>`;
+      const rows = matches.slice(0, 500).map((m, k) => `<tr><td>${k + 1}</td><td>${m.i}</td><td>${esc(m.text) || '<em>(empty)</em>'}</td>${Array.from({ length: groupCount }, (_, i) => `<td>${m.groups[i] == null ? '<em>—</em>' : esc(m.groups[i])}</td>`).join('')}${named.map((n) => `<td>${m.named?.[n] == null ? '<em>—</em>' : esc(m.named[n])}</td>`).join('')}</tr>`).join('');
+      table.innerHTML = `<thead>${head}</thead><tbody>${rows}</tbody>`;
+    }
+    byId('rep-out').textContent = replaced;
+  }
+
+  const live = debounce(() => void update(), 120);
+  [reIn, text, rep].forEach((el) => el.addEventListener('input', live));
+  flagBoxes.forEach((b) => b.addEventListener('change', () => void update()));
+  wireCopy();
+  void update();
+</script>

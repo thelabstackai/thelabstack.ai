@@ -1,0 +1,145 @@
+---
+import DevToolLayout from '../../../layouts/DevToolLayout.astro';
+---
+<DevToolLayout
+  slug="xml-formatter"
+  name="XML Formatter & Validator"
+  description="Beautify, minify and validate XML in your browser. Finds well-formedness errors and shows where they are."
+  icon="code-xml"
+  heading="XML Formatter & Validator"
+  lead="Paste XML to check that it is well-formed and make it readable. Errors show the line and column; valid XML can be indented or minified."
+  steps={[
+    ['Paste XML', 'It is checked as you type with your browser’s own XML parser: unclosed tags, bad nesting, stray & and more.'],
+    ['Format or minify', 'Indent with 2 spaces, 4 spaces or tabs. Comments, CDATA and the XML declaration are kept.'],
+    ['Copy or download', 'Copy the result or save it as an .xml file. It doesn’t check against a schema (XSD or DTD).'],
+  ]}
+>
+  <div class="dt-row">
+    <button type="button" class="pt-go" id="fmt">Format</button>
+    <button type="button" id="min">Minify</button>
+    <label class="w-36"><span class="sr-only">Indent</span>
+      <select id="indent" aria-label="Indent"><option value="2" selected>2 spaces</option><option value="4">4 spaces</option><option value="tab">Tabs</option></select>
+    </label>
+    <label class="dt-check"><input type="checkbox" id="comments" checked /> Keep comments</label>
+    <button type="button" id="sample" class="ml-auto">Sample</button>
+  </div>
+
+  <div class="dt-panes mt-4">
+    <div class="dt-pane">
+      <div class="dt-pane-head"><span id="in-label">Input</span><button type="button" class="dt-small" id="clear">Clear</button></div>
+      <textarea id="in" spellcheck="false" placeholder="<note><to>you</to></note>" aria-labelledby="in-label"></textarea>
+      <div class="dt-msg" id="msg" role="status">Paste XML to validate it.</div>
+    </div>
+    <div class="dt-pane">
+      <div class="dt-pane-head">
+        <span id="out-label">Result</span>
+        <button type="button" class="dt-small" id="dl">Download</button>
+        <button type="button" class="dt-small dt-copy" data-copy="out">Copy</button>
+      </div>
+      <textarea id="out" readonly aria-labelledby="out-label"></textarea>
+    </div>
+  </div>
+</DevToolLayout>
+
+<script>
+  import { byId, wireCopy, message, selectAt, saveBlob, esc, debounce } from '../../../lib/dev-tools/client';
+
+  const inp = byId<HTMLTextAreaElement>('in'), out = byId<HTMLTextAreaElement>('out'), msg = byId('msg');
+  const indent = byId<HTMLSelectElement>('indent'), keepComments = byId<HTMLInputElement>('comments');
+  let last: 'fmt' | 'min' = 'fmt';
+
+  const escText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const escAttr = (s: string) => escText(s).replace(/"/g, '&quot;');
+
+  function serialize(doc: Document, unit: string, pretty: boolean): string {
+    const nl = pretty ? '\n' : '';
+    const lines: string[] = [];
+    const pad = (d: number) => (pretty ? unit.repeat(d) : '');
+    const attrs = (el: Element) => [...el.attributes].map((a) => ` ${a.name}="${escAttr(a.value)}"`).join('');
+
+    const walk = (node: Node, d: number) => {
+      switch (node.nodeType) {
+        case Node.ELEMENT_NODE: {
+          const el = node as Element;
+          const kids = [...el.childNodes].filter((k) => !(k.nodeType === Node.TEXT_NODE && !k.nodeValue!.trim()) && (keepComments.checked || k.nodeType !== Node.COMMENT_NODE));
+          const open = `<${el.tagName}${attrs(el)}`;
+          if (!kids.length) return lines.push(`${pad(d)}${open}/>`);
+          // Text-only (or mixed with only text/CDATA) content stays on one line, as written.
+          if (kids.every((k) => k.nodeType === Node.TEXT_NODE || k.nodeType === Node.CDATA_SECTION_NODE)) {
+            const inner = kids.map((k) => (k.nodeType === Node.CDATA_SECTION_NODE ? `<![CDATA[${k.nodeValue}]]>` : escText(pretty ? k.nodeValue!.trim() : k.nodeValue!))).join('');
+            return lines.push(`${pad(d)}${open}>${inner}</${el.tagName}>`);
+          }
+          lines.push(`${pad(d)}${open}>`);
+          kids.forEach((k) => walk(k, d + 1));
+          return lines.push(`${pad(d)}</${el.tagName}>`);
+        }
+        case Node.TEXT_NODE: return lines.push(pad(d) + escText(pretty ? node.nodeValue!.trim() : node.nodeValue!));
+        case Node.CDATA_SECTION_NODE: return lines.push(`${pad(d)}<![CDATA[${node.nodeValue}]]>`);
+        case Node.COMMENT_NODE: return keepComments.checked && lines.push(`${pad(d)}<!--${node.nodeValue}-->`);
+        case Node.PROCESSING_INSTRUCTION_NODE: {
+          const pi = node as ProcessingInstruction;
+          return lines.push(`${pad(d)}<?${pi.target}${pi.data ? ' ' + pi.data : ''}?>`);
+        }
+        case Node.DOCUMENT_TYPE_NODE: {
+          const dt = node as DocumentType;
+          const id = dt.publicId ? ` PUBLIC "${dt.publicId}" "${dt.systemId}"` : dt.systemId ? ` SYSTEM "${dt.systemId}"` : '';
+          return lines.push(`<!DOCTYPE ${dt.name}${id}>`);
+        }
+      }
+      return 0;
+    };
+    doc.childNodes.forEach((n) => walk(n, 0));
+    return lines.join(nl);
+  }
+
+  /** The browser reports errors as a <parsererror> element; pull out its message and position. */
+  function parseError(doc: Document) {
+    const pe = doc.getElementsByTagName('parsererror')[0];
+    if (!pe) return null;
+    const text = (pe.querySelector('div')?.textContent || pe.textContent || '').replace(/\s+/g, ' ').trim();
+    const r = /line (?:number )?(\d+)(?:,| at) column (\d+)/i.exec(text) || /line (\d+).*?column (\d+)/i.exec(text);
+    const m = text.replace(/^This page contains the following errors:\s*/i, '').replace(/Below is a rendering.*$/i, '').replace(/^XML Parsing Error:\s*/i, '').replace(/Location:.*$/i, '').trim();
+    return { line: r ? Number(r[1]) : null, col: r ? Number(r[2]) : null, text: m };
+  }
+
+  let errAt: number | null = null;
+  function run(action: 'fmt' | 'min' | null = null) {
+    if (action) last = action;
+    const text = inp.value.trim();
+    errAt = null;
+    if (!text) { out.value = ''; return message(msg, '', 'Paste XML to validate it.'); }
+    const doc = new DOMParser().parseFromString(text, 'application/xml');
+    const err = parseError(doc);
+    if (err) {
+      out.value = '';
+      if (err.line != null) {
+        const lines = inp.value.split('\n');
+        errAt = lines.slice(0, err.line - 1).reduce((n, l) => n + l.length + 1, 0) + Math.max(0, (err.col ?? 1) - 1);
+      }
+      const where = err.line != null ? ` at line ${err.line}${err.col != null ? `, column ${err.col}` : ''}` : '';
+      message(msg, 'err', `✗ Not well-formed XML${where}: ${esc(err.text.replace(/^error on line \d+ at column \d+:\s*/i, ''))}${errAt != null ? ' <button type="button" class="dt-small" id="goto">Go to error</button>' : ''}`);
+      document.getElementById('goto')?.addEventListener('click', () => errAt != null && selectAt(inp, errAt));
+      return;
+    }
+    const decl = /^\s*(<\?xml[^?]*\?>)/.exec(inp.value)?.[1];
+    const unit = indent.value === 'tab' ? '\t' : ' '.repeat(Number(indent.value));
+    const pretty = last === 'fmt';
+    const body = serialize(doc, unit, pretty);
+    out.value = (decl ? decl + (pretty ? '\n' : '') : '') + body;
+    const count = doc.getElementsByTagName('*').length;
+    message(msg, 'ok', `✓ Well-formed XML — root &lt;${esc(doc.documentElement.tagName)}&gt;, ${count.toLocaleString()} element${count === 1 ? '' : 's'}.`);
+  }
+
+  inp.addEventListener('input', debounce(() => run(), 250));
+  byId('fmt').addEventListener('click', () => run('fmt'));
+  byId('min').addEventListener('click', () => run('min'));
+  indent.addEventListener('change', () => run('fmt'));
+  keepComments.addEventListener('change', () => run());
+  byId('clear').addEventListener('click', () => { inp.value = ''; run(); inp.focus(); });
+  byId('dl').addEventListener('click', () => out.value && saveBlob(new Blob([out.value], { type: 'application/xml' }), 'formatted.xml'));
+  byId('sample').addEventListener('click', () => {
+    inp.value = '<?xml version="1.0" encoding="UTF-8"?><catalog xmlns:dc="http://purl.org/dc/elements/1.1/"><!-- two books --><book id="bk101" lang="en"><dc:title>XML &amp; You</dc:title><price currency="USD">44.95</price><notes><![CDATA[Use <tags> freely here]]></notes></book><book id="bk102"><dc:title>Midnight Rain</dc:title><price currency="EUR">5.95</price><instock/></book></catalog>';
+    run('fmt');
+  });
+  wireCopy();
+</script>
