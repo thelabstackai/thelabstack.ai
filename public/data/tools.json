@@ -14,10 +14,10 @@
       "slug": "ai",
       "tagline": "Agents, chat & prompt experiments",
       "description": "AI applications, agents, prompt engineering and model experiments.",
-      "url": "https://ai.thelabstack.ai",
+      "url": "https://thelabstack.ai/tools/ai/",
       "icon": "sparkles",
       "color": "violet",
-      "status": "planned"
+      "status": "active"
     },
     {
       "id": "pdf",
@@ -631,11 +631,35 @@
       "addedDate": "2026-12-11"
     },
     {
+      "id": "ai-writing",
+      "name": "AI Writing Assistant",
+      "description": "Fix typos and grammar, rephrase text in any tone, and build better prompts — privately, with open-source models in your browser.",
+      "category": "ai",
+      "url": "https://thelabstack.ai/tools/ai/ai-writing/",
+      "tags": [
+        "grammar",
+        "spelling",
+        "typo",
+        "rephrase",
+        "paraphrase",
+        "rewrite",
+        "tone",
+        "proofread",
+        "writing"
+      ],
+      "icon": "pen-line",
+      "status": "active",
+      "featured": true,
+      "addedDate": "2026-12-14",
+      "processing": "browser",
+      "badge": "new"
+    },
+    {
       "id": "prompt-builder",
       "name": "Prompt Builder",
-      "description": "Construct and optimize prompts for better AI outputs.",
+      "description": "Build clear, well-structured prompts for ChatGPT, Claude, Gemini and other AI chatbots.",
       "category": "ai",
-      "url": "https://ai.thelabstack.ai/prompt-builder",
+      "url": "https://thelabstack.ai/tools/ai/ai-writing/#prompt",
       "tags": [
         "prompt",
         "build",
@@ -643,8 +667,10 @@
         "template"
       ],
       "icon": "wand-sparkles",
-      "status": "coming-soon",
-      "addedDate": "2026-10-29"
+      "status": "active",
+      "addedDate": "2026-12-14",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "text-summarizer",

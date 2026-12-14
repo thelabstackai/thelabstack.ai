@@ -45,7 +45,7 @@ import { withBase } from '../lib/url';
               <p class="mt-1.5 text-sm leading-relaxed text-fg-2">{t.description}</p>
               <div class="mt-auto pt-5">
                 {t.available ? (
-                  <a href={t.url} rel="noopener" class="btn btn-primary btn-sm after:absolute after:inset-0 after:content-['']">Open Tool <Icon name="arrow-up-right" class="size-4" /></a>
+                  <a href={t.url} rel="noopener" target={t.external ? '_blank' : undefined} class="btn btn-primary btn-sm after:absolute after:inset-0 after:content-['']">Open Tool <Icon name="arrow-up-right" class="size-4" /></a>
                 ) : (
                   <a href={withBase(`/tools/${t.category}/`)} class="btn btn-ghost btn-sm">View {t.cat.name} <Icon name="arrow-right" class="size-4" /></a>
                 )}

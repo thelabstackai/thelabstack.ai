@@ -262,6 +262,8 @@ const payload = {
     const item = items[idx];
     if (!item) return;
     const href = hrefFor(item);
+    // Tools that are their own app on another host (e.g. Homeroom) always open in a new tab.
+    if (new URL(href, location.href).host !== location.host) newTab = true;
     if (newTab) { window.open(href, '_blank', 'noopener'); return; }
     dialog.close();
     window.location.href = href;

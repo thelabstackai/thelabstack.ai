@@ -8,6 +8,7 @@
 import { z } from 'astro/zod';
 import raw from '../../public/data/tools.json';
 import { hasIcon } from '../lib/icons';
+import { site } from '../config/site';
 
 export const CATEGORY_COLORS = [
   'green', 'blue', 'violet', 'red', 'orange', 'amber', 'cyan', 'pink', 'teal', 'indigo', 'sky', 'rose', 'lime',
@@ -75,6 +76,8 @@ export type Tool = RawTool & {
   /** true when the tool has a working destination the user can open */
   available: boolean;
   isNew: boolean;
+  /** true when the tool is its own app on another host (e.g. homeroom.thelabstack.ai): it opens in a new tab */
+  external: boolean;
 };
 
 function load() {
@@ -126,6 +129,7 @@ export const tools: Tool[] = data.tools
       ...t,
       cat: categoryById.get(t.category)!,
       available,
+      external: !!t.url && new URL(t.url).host !== new URL(site.url).host,
       isNew: available && (t.badge === 'new' || (age >= 0 && age <= settings.newBadgeDays)),
     };
   });
