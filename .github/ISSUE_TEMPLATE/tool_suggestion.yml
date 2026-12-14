@@ -21,7 +21,7 @@ body:
     id: category
     attributes:
       label: Which category does it belong in?
-      options: [AI Tools, PDF Tools, Image Tools, Developer Tools, Data Tools, DevOps Tools, Cloud Tools, Security Tools, Audio Tools, Video Tools, Automation Tools, Experimental Tools, Not sure / new category]
+      options: [AI Tools, PDF Tools, Developer Tools, Data Tools, DevOps Tools, Cloud Tools, Security Tools, Audio Tools, Video Tools, Automation Tools, Experimental Tools, Not sure / new category]
   - type: dropdown
     id: privacy
     attributes:

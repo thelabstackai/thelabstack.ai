@@ -12,6 +12,11 @@
       "permanent": true
     },
     {
+      "source": "/tools/image/",
+      "destination": "/tools/",
+      "permanent": true
+    },
+    {
       "source": "/tools/ai/chat/",
       "destination": "https://homeroom.thelabstack.ai",
       "permanent": false

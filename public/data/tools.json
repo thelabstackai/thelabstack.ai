@@ -31,17 +31,6 @@
       "status": "active"
     },
     {
-      "id": "image",
-      "name": "Image Tools",
-      "slug": "image",
-      "tagline": "Pixels, formats & sizes",
-      "description": "Compress, resize, convert, crop and clean up images.",
-      "url": "https://image.thelabstack.ai",
-      "icon": "image",
-      "color": "pink",
-      "status": "planned"
-    },
-    {
       "id": "dev",
       "name": "Developer Tools",
       "slug": "dev",
@@ -347,103 +336,6 @@
       "icon": "file-lock",
       "status": "coming-soon",
       "addedDate": "2026-10-11"
-    },
-    {
-      "id": "image-compressor",
-      "name": "Image Compressor",
-      "description": "Reduce image file size without significant quality loss.",
-      "category": "image",
-      "url": "https://image.thelabstack.ai/image-compressor",
-      "tags": [
-        "shrink",
-        "optimize",
-        "reduce",
-        "size"
-      ],
-      "icon": "minimize-2",
-      "status": "coming-soon",
-      "featured": true,
-      "addedDate": "2026-10-12"
-    },
-    {
-      "id": "image-resizer",
-      "name": "Image Resizer",
-      "description": "Change image dimensions to specific width and height values.",
-      "category": "image",
-      "url": "https://image.thelabstack.ai/image-resizer",
-      "tags": [
-        "resize",
-        "scale",
-        "dimensions",
-        "adjust"
-      ],
-      "icon": "scaling",
-      "status": "coming-soon",
-      "addedDate": "2026-10-13"
-    },
-    {
-      "id": "image-converter",
-      "name": "Image Converter",
-      "description": "Convert images between common formats like PNG, JPG, and WebP.",
-      "category": "image",
-      "url": "https://image.thelabstack.ai/image-converter",
-      "tags": [
-        "convert",
-        "transform",
-        "format",
-        "change"
-      ],
-      "icon": "repeat",
-      "status": "coming-soon",
-      "addedDate": "2026-10-14"
-    },
-    {
-      "id": "background-remover",
-      "name": "Background Remover",
-      "description": "Remove backgrounds from images to create transparent PNGs.",
-      "category": "image",
-      "url": "https://image.thelabstack.ai/background-remover",
-      "tags": [
-        "cutout",
-        "transparent",
-        "erase",
-        "isolate"
-      ],
-      "icon": "eraser",
-      "status": "coming-soon",
-      "addedDate": "2026-10-15"
-    },
-    {
-      "id": "image-cropper",
-      "name": "Image Cropper",
-      "description": "Crop images to specific aspect ratios or custom dimensions.",
-      "category": "image",
-      "url": "https://image.thelabstack.ai/image-cropper",
-      "tags": [
-        "crop",
-        "trim",
-        "cut",
-        "aspect"
-      ],
-      "icon": "crop",
-      "status": "coming-soon",
-      "addedDate": "2026-10-16"
-    },
-    {
-      "id": "image-to-webp",
-      "name": "Image to WebP",
-      "description": "Convert standard images to the modern WebP format for web.",
-      "category": "image",
-      "url": "https://image.thelabstack.ai/image-to-webp",
-      "tags": [
-        "convert",
-        "webp",
-        "optimize",
-        "web"
-      ],
-      "icon": "file-image",
-      "status": "coming-soon",
-      "addedDate": "2026-10-17"
     },
     {
       "id": "json-formatter",

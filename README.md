@@ -4,7 +4,7 @@
 
 ## Overview
 
-TheLabStack.ai is a discovery portal for an open-source ecosystem of independent tool apps grouped into categories: AI Tools, PDF Tools, Image Tools, Developer Tools and more. It serves as a central hub for finding, exploring, and launching digital engineering tools.
+TheLabStack.ai is a discovery portal for an open-source ecosystem of independent tool apps grouped into categories: AI Tools, PDF Tools, Developer Tools and more. It serves as a central hub for finding, exploring, and launching digital engineering tools.
 
 **Current Status:**
 The portal is currently in a pre-launch state. All 12 categories are marked as `planned`, and all 58 tools are marked as `coming-soon`. No category or tool links out yet — the registry, discovery portal and deployment pipeline are ready for the first category to go live.
@@ -230,7 +230,6 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
 **Category app repositories:**
 - `pdf-tools`
 - `ai-tools`
-- `image-tools`
 - `dev-tools`
 - `data-tools`
 - `ops-tools`

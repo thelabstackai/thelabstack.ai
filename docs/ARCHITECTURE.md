@@ -2,7 +2,7 @@
 
 ## Goals and Principles
 
-TheLabStack.ai is a discovery portal for an open-source ecosystem of independent tool apps grouped into categories such as AI Tools, PDF Tools and Image Tools. The architecture is designed around the following principles:
+TheLabStack.ai is a discovery portal for an open-source ecosystem of independent tool apps grouped into categories such as AI Tools, PDF Tools and Developer Tools. The architecture is designed around the following principles:
 
 *   **Static & Zero Backend:** The portal is a fully static site. There is no server-side runtime, no database, and no API backend for the portal itself.
 *   **Registry-Driven:** All content, metadata, and navigation are derived from a single source of truth: `public/data/tools.json`.
@@ -152,7 +152,6 @@ Each category app should follow this structure to ensure consistency and ease of
 | :--- | :--- |
 | `pdf-tools` | `pdf.thelabstack.ai` |
 | `ai-tools` | `ai.thelabstack.ai` |
-| `image-tools` | `image.thelabstack.ai` |
 | `dev-tools` | `dev.thelabstack.ai` |
 | `data-tools` | `data.thelabstack.ai` |
 | `ops-tools` | `ops.thelabstack.ai` |

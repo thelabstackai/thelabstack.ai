@@ -1,6 +1,6 @@
 # Contributing to TheLabStack.ai
 
-Welcome to TheLabStack.ai, the discovery portal for an open-source ecosystem of tools: AI Tools, PDF Tools, Image Tools and more. Our mission is to help you Build, Experiment, and Share. We appreciate your interest in improving our digital engineering toolkit.
+Welcome to TheLabStack.ai, the discovery portal for an open-source ecosystem of tools: AI Tools, PDF Tools, Developer Tools and more. Our mission is to help you Build, Experiment, and Share. We appreciate your interest in improving our digital engineering toolkit.
 
 ## Ways to Contribute
 
