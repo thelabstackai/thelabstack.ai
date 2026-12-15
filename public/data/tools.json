@@ -811,6 +811,30 @@
       "addedDate": "2026-11-17"
     },
     {
+      "id": "code-to-image",
+      "name": "Code to Image",
+      "description": "Turn code snippets into beautiful, shareable images with syntax highlighting, window frames and backgrounds.",
+      "category": "dev",
+      "url": "https://thelabstack.ai/tools/dev/code-to-image/",
+      "tags": [
+        "code",
+        "screenshot",
+        "snippet",
+        "image",
+        "png",
+        "svg",
+        "syntax highlighting",
+        "carbon",
+        "share"
+      ],
+      "icon": "image-down",
+      "status": "active",
+      "featured": true,
+      "addedDate": "2026-12-15",
+      "processing": "browser",
+      "badge": "new"
+    },
+    {
       "id": "ssl-certificate-decoder",
       "name": "SSL Certificate Decoder",
       "description": "Decode and inspect SSL/TLS certificate details and chains.",

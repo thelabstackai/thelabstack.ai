@@ -1,0 +1,429 @@
+---
+import DevToolLayout from '../../../layouts/DevToolLayout.astro';
+import { LANGUAGES, THEMES, BACKGROUNDS, FONTS } from '../../../lib/dev-tools/code-image';
+---
+<DevToolLayout
+  slug="code-to-image"
+  name="Code to Image"
+  description="Turn code into a clean, shareable image with syntax highlighting, a window frame and a gradient background. Export PNG or SVG, or copy to the clipboard. Runs in your browser."
+  icon="image-down"
+  heading="Code to Image"
+  lead="Turn a code snippet into a polished image for slides, docs, blog posts and social media. Pick a theme, frame and background, then download a crisp PNG or SVG, or copy it straight to the clipboard."
+  steps={[
+    ['Paste your code', 'Or open a file — the language is picked from its extension. 35 languages are supported.'],
+    ['Style it', 'Choose a theme, font, window frame and background. Add a title, line numbers and highlighted lines.'],
+    ['Export', 'Download a PNG at up to 4× resolution, an SVG with the font built in, or copy the PNG to paste anywhere.'],
+  ]}
+>
+  <div class="ci">
+    <div class="ci-stage-col">
+      <div class="ci-stage" id="stage">
+        <canvas id="preview" role="img" aria-label="Preview of the code image"></canvas>
+        <span class="ci-dims" id="dims"></span>
+      </div>
+      <div class="ci-export">
+        <div class="dt-seg" id="scale" role="group" aria-label="Export size">
+          <button type="button" data-value="1" aria-pressed="false">1×</button>
+          <button type="button" data-value="2" aria-pressed="true">2×</button>
+          <button type="button" data-value="3" aria-pressed="false">3×</button>
+          <button type="button" data-value="4" aria-pressed="false">4×</button>
+        </div>
+        <button type="button" id="copy-png" class="ci-push">Copy image</button>
+        <button type="button" id="dl-svg">SVG</button>
+        <button type="button" id="dl-png" class="pt-go">Download PNG</button>
+      </div>
+      <div class="dt-msg mt-3" id="msg" role="status">The image updates as you type.</div>
+    </div>
+
+    <div class="ci-side">
+      <div class="dt-pane">
+        <div class="dt-pane-head">
+          <span id="code-label">Code <small id="count"></small></span>
+          <select id="sample" class="ci-mini" aria-label="Load an example">
+            <option value="">Examples…</option>
+            <option value="ts">TypeScript</option>
+            <option value="py">Python</option>
+            <option value="sql">SQL</option>
+            <option value="rs">Rust</option>
+            <option value="diff">Diff</option>
+          </select>
+          <button type="button" class="dt-small" id="open-btn">Open file…</button>
+          <input type="file" id="open" hidden accept=".js,.mjs,.cjs,.ts,.mts,.jsx,.tsx,.py,.java,.c,.h,.cpp,.cc,.hpp,.cs,.go,.rs,.php,.rb,.kt,.swift,.dart,.sql,.html,.htm,.xml,.svg,.vue,.css,.scss,.json,.yml,.yaml,.toml,.md,.sh,.bash,.zsh,.ps1,.graphql,.gql,.lua,.r,.diff,.patch,.conf,.tf,.hcl,.ini,.cfg,.txt,Dockerfile,text/*" />
+        </div>
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-labelledby="code-label"></textarea>
+      </div>
+
+      <div class="dt-card ci-opts">
+        <label>Language
+          <select id="language">{LANGUAGES.map(([label, id]) => <option value={id}>{label}</option>)}</select>
+        </label>
+        <label>Theme
+          <select id="theme">
+            <optgroup label="Dark">{Object.entries(THEMES).filter(([, t]) => !t.light).map(([id, t]) => <option value={id}>{t.name}</option>)}</optgroup>
+            <optgroup label="Light">{Object.entries(THEMES).filter(([, t]) => t.light).map(([id, t]) => <option value={id}>{t.name}</option>)}</optgroup>
+          </select>
+        </label>
+        <label>Font
+          <select id="font">{Object.entries(FONTS).map(([id, f]) => <option value={id}>{f.name}</option>)}</select>
+        </label>
+        <label>Font size <output id="fontSize-v"></output>
+          <input type="range" id="fontSize" min="11" max="24" step="1" />
+        </label>
+
+        <fieldset class="ci-wide">
+          <legend>Background</legend>
+          <div class="ci-swatches" id="bg" role="group" aria-label="Background">
+            {Object.entries(BACKGROUNDS).map(([id, b]) => (
+              <button type="button" data-value={id} aria-pressed="false" title={b.name} aria-label={b.name}
+                style={b.stops ? `background: ${b.stops.length > 1 ? `linear-gradient(135deg, ${b.stops.join(', ')})` : b.stops[0]}` : undefined}
+                class={b.stops ? undefined : 'ci-none'}></button>
+            ))}
+            <label class="ci-custom" title="Custom colour">
+              <input type="color" id="customColor" aria-label="Custom background colour" />
+            </label>
+          </div>
+        </fieldset>
+
+        <label>Padding <output id="padding-v"></output>
+          <input type="range" id="padding" min="0" max="128" step="4" />
+        </label>
+        <label>Shadow <output id="shadow-v"></output>
+          <input type="range" id="shadow" min="0" max="64" step="2" />
+        </label>
+
+        <div class="ci-field ci-wide">
+          <span>Window</span>
+          <div class="dt-seg" id="window" role="group" aria-label="Window frame">
+            <button type="button" data-value="mac" aria-pressed="true">macOS</button>
+            <button type="button" data-value="windows" aria-pressed="false">Windows</button>
+            <button type="button" data-value="none" aria-pressed="false">None</button>
+          </div>
+        </div>
+        <label>Title
+          <input type="text" id="title" placeholder="e.g. app.ts" maxlength="80" />
+        </label>
+        <label>Highlight lines
+          <input type="text" id="highlight" placeholder="e.g. 2, 4-6" inputmode="numeric" />
+        </label>
+        <label class="dt-check"><input type="checkbox" id="lineNumbers" /> Line numbers</label>
+        <label>Start at
+          <input type="number" id="firstLine" min="0" max="99999" step="1" />
+        </label>
+        <label>Wrap long lines
+          <select id="wrap">
+            <option value="0">Off</option>
+            <option value="60">At 60 characters</option>
+            <option value="80">At 80 characters</option>
+            <option value="100">At 100 characters</option>
+            <option value="120">At 120 characters</option>
+          </select>
+        </label>
+        <label>Tab width
+          <select id="tabSize"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="8">8 spaces</option></select>
+        </label>
+        <div class="ci-field ci-reset"><button type="button" class="dt-small" id="reset">Reset style</button></div>
+      </div>
+    </div>
+  </div>
+</DevToolLayout>
+
+<style is:global>
+  .ci { display: grid; gap: 24px; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; }
+  .ci-side { order: 1; display: grid; gap: 16px; min-width: 0; }
+  .ci-stage-col { order: 2; position: sticky; top: 88px; min-width: 0; }
+  .ci .dt-pane-head small { color: var(--pt-mute); font-size: 12px; margin-left: 6px; }
+  .dt .ci-mini { min-height: 36px; width: auto; font-size: 14px; padding: 0 8px; }
+  .dt #code { min-height: 300px; max-height: 60vh; font-size: 13.5px; }
+
+  .ci-stage {
+    position: relative; display: grid; place-items: center; min-height: 320px; padding: 20px; border-radius: 18px; border: 1px solid var(--pt-line); overflow: auto;
+    background-color: var(--pt-well);
+    background-image: linear-gradient(45deg, color-mix(in srgb, var(--pt-line) 55%, transparent) 25%, transparent 25%, transparent 75%, color-mix(in srgb, var(--pt-line) 55%, transparent) 75%),
+      linear-gradient(45deg, color-mix(in srgb, var(--pt-line) 55%, transparent) 25%, transparent 25%, transparent 75%, color-mix(in srgb, var(--pt-line) 55%, transparent) 75%);
+    background-size: 20px 20px; background-position: 0 0, 10px 10px;
+  }
+  .ci-stage canvas { display: block; max-width: 100%; height: auto; }
+  .ci-export { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+  .ci-dims { position: absolute; right: 10px; bottom: 6px; font: 12px var(--font-mono); color: var(--pt-mute); background: color-mix(in srgb, var(--pt-well) 80%, transparent); padding: 1px 6px; border-radius: 6px; }
+  .ci-push { margin-inline-start: auto; }
+
+  .ci-opts { display: grid; gap: 14px 16px; grid-template-columns: 1fr 1fr; align-items: end; }
+  .ci-opts label output { font: 12px var(--font-mono); color: var(--pt-ink); margin-left: 4px; }
+  .ci-opts input[type=range] { width: 100%; height: 28px; }
+  .ci-wide, .ci-reset { grid-column: 1 / -1; }
+  .ci-opts fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .ci-opts legend, .ci-field > span { font-size: 14px; color: var(--pt-mute); margin-bottom: 6px; display: block; }
+  .ci-field { display: grid; }
+  .ci-reset { justify-items: end; }
+  .ci-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dt .ci-swatches > button, .ci-custom { width: 38px; height: 38px; min-height: 38px; padding: 0; border-radius: 10px; border: 1px solid var(--pt-line); }
+  .dt .ci-swatches > button[aria-pressed=true], .ci-custom.on { outline: 3px solid var(--pt-acc); outline-offset: 2px; }
+  .ci-none { background: repeating-conic-gradient(#bbb 0 25%, #fff 0 50%) 50% / 12px 12px !important; }
+  .ci-custom { display: block !important; position: relative; overflow: hidden; cursor: pointer; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+  .ci-custom input { position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px); opacity: 0; cursor: pointer; }
+  .ci-custom.on input { opacity: 1; }
+
+  @media (max-width: 1000px) {
+    .ci { grid-template-columns: minmax(0, 1fr); }
+    .ci-stage-col { order: 0; position: static; }
+    .ci-stage { min-height: 200px; padding: 12px 12px 26px; }
+  }
+  @media (max-width: 520px) {
+    .ci-opts { grid-template-columns: 1fr; }
+    .ci-export .pt-go { flex: 1; }
+  }
+</style>
+
+<script>
+  import { byId, segmented, message, saveBlob, esc } from '../../../lib/dev-tools/client';
+  import { layout, draw, toSVG, loadFont, languageForFile, MAX_LINES, type Options } from '../../../lib/dev-tools/code-image';
+
+  const SAMPLES: Record<string, Pick<Options, 'code' | 'language' | 'title'> & { highlight?: string }> = {
+    ts: {
+      language: 'typescript', title: 'debounce.ts', highlight: '',
+      code: `// Wait until the user stops typing before running fn
+export function debounce<T extends (...args: any[]) => void>(fn: T, ms = 250) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return (...args: Parameters<T>) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), ms);
+  };
+}
+
+const search = debounce((query: string) => fetchResults(query), 300);`,
+    },
+    py: {
+      language: 'python', title: 'fib.py',
+      code: `from functools import lru_cache
+
+@lru_cache(maxsize=None)
+def fib(n: int) -> int:
+    """Return the n-th Fibonacci number."""
+    return n if n < 2 else fib(n - 1) + fib(n - 2)
+
+print([fib(i) for i in range(10)])  # [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]`,
+    },
+    sql: {
+      language: 'sql', title: 'top_customers.sql',
+      code: `-- Top 5 customers by revenue this year
+SELECT c.name, SUM(o.total) AS revenue
+FROM customers c
+JOIN orders o ON o.customer_id = c.id
+WHERE o.created_at >= DATE '2026-01-01'
+GROUP BY c.name
+ORDER BY revenue DESC
+LIMIT 5;`,
+    },
+    rs: {
+      language: 'rust', title: 'main.rs', highlight: '4',
+      code: `use std::collections::HashMap;
+
+fn word_count(text: &str) -> HashMap<&str, usize> {
+    text.split_whitespace().fold(HashMap::new(), |mut m, w| { *m.entry(w).or_default() += 1; m })
+}
+
+fn main() {
+    let counts = word_count("the quick brown fox jumps over the lazy dog");
+    println!("{:?}", counts.get("the")); // Some(2)
+}`,
+    },
+    diff: {
+      language: 'diff', title: 'config.diff',
+      code: `@@ -1,6 +1,6 @@
+ server:
+-  port: 8080
++  port: 3000
+   host: 0.0.0.0
+-  debug: true
++  debug: false
+   workers: 4`,
+    },
+  };
+
+  const DEFAULTS = {
+    theme: 'labstack', background: 'crimson', customColor: '#1f2937', font: 'jetbrains', fontSize: 15,
+    padding: 56, shadow: 28, window: 'mac', lineNumbers: true, firstLine: 1, tabSize: 2, wrap: 0,
+  } as const;
+  type Style = { -readonly [K in keyof typeof DEFAULTS]: (typeof DEFAULTS)[K] extends number ? number : (typeof DEFAULTS)[K] extends boolean ? boolean : string };
+
+  const KEY = 'lsa:code-to-image';
+  const $ = <T extends HTMLElement>(id: string) => byId<T>(id);
+  const code = $<HTMLTextAreaElement>('code'), canvas = $<HTMLCanvasElement>('preview'), msg = $('msg');
+  const el = {
+    language: $<HTMLSelectElement>('language'), theme: $<HTMLSelectElement>('theme'), font: $<HTMLSelectElement>('font'),
+    fontSize: $<HTMLInputElement>('fontSize'), padding: $<HTMLInputElement>('padding'), shadow: $<HTMLInputElement>('shadow'),
+    title: $<HTMLInputElement>('title'), lineNumbers: $<HTMLInputElement>('lineNumbers'), firstLine: $<HTMLInputElement>('firstLine'),
+    highlight: $<HTMLInputElement>('highlight'), wrap: $<HTMLSelectElement>('wrap'), tabSize: $<HTMLSelectElement>('tabSize'),
+    customColor: $<HTMLInputElement>('customColor'),
+  };
+  const customLabel = el.customColor.parentElement!;
+  let background: string = DEFAULTS.background;
+
+  const bg = segmented($('bg'), (v) => { background = v; customLabel.classList.remove('on'); update(); });
+  const win = segmented($('window'), () => update());
+  const scale = segmented($('scale'), () => update());
+
+  function options(): Options {
+    return {
+      code: code.value, language: el.language.value, theme: el.theme.value, background, customColor: el.customColor.value,
+      font: el.font.value, fontSize: +el.fontSize.value, padding: +el.padding.value, shadow: +el.shadow.value,
+      window: win.get() as Options['window'], title: el.title.value.trim(), lineNumbers: el.lineNumbers.checked,
+      firstLine: Math.max(0, Math.floor(+el.firstLine.value || 0)), highlight: el.highlight.value, tabSize: +el.tabSize.value, wrap: +el.wrap.value,
+    };
+  }
+
+  function applyStyle(s: Style) {
+    el.theme.value = s.theme; el.font.value = s.font; el.fontSize.value = String(s.fontSize);
+    el.padding.value = String(s.padding); el.shadow.value = String(s.shadow); el.lineNumbers.checked = s.lineNumbers;
+    el.firstLine.value = String(s.firstLine); el.tabSize.value = String(s.tabSize); el.wrap.value = String(s.wrap);
+    el.customColor.value = s.customColor; win.set(s.window);
+    background = s.background;
+    if (background === 'custom') { bg.set(''); customLabel.classList.add('on'); } else { bg.set(background); customLabel.classList.remove('on'); }
+  }
+
+  /** Largest scale the browser can draw for this image (canvas size limits). */
+  function safeScale(W: number, H: number, want: number) {
+    return Math.max(0.25, Math.min(want, 16384 / W, 16384 / H, Math.sqrt(120e6 / (W * H))));
+  }
+
+  let frame = 0;
+  function update() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(render);
+    save();
+  }
+
+  async function render() {
+    const o = options();
+    await loadFont(o.font);
+    const s = layout(o);
+    const view = Math.min(2, Math.max(1, devicePixelRatio || 1));
+    draw(canvas, s, safeScale(s.W, s.H, view));
+    canvas.style.width = `${s.W}px`;
+    $('fontSize-v').textContent = `${o.fontSize}px`;
+    $('padding-v').textContent = `${o.padding}px`;
+    $('shadow-v').textContent = `${o.shadow}px`;
+    const want = +scale.get(), k = safeScale(s.W, s.H, want);
+    $('dims').textContent = `${Math.round(s.W * k)} × ${Math.round(s.H * k)} px`;
+    const lines = o.code ? o.code.replace(/\n+$/, '').split('\n').length : 0;
+    $('count').textContent = `${lines.toLocaleString()} line${lines === 1 ? '' : 's'}`;
+    if (lines > MAX_LINES) message(msg, 'err', `Only the first ${MAX_LINES} lines are drawn. Images this long are hard to read — consider a shorter excerpt.`);
+    else if (k < want) message(msg, '', `This image is large, so the export is ${k.toFixed(2).replace(/\.?0+$/, '')}× instead of ${want}× (browser size limit).`);
+    else if (msg.classList.contains('err') || /browser size limit|first \d+ lines/.test(msg.textContent ?? '')) message(msg, '', 'The image updates as you type.');
+  }
+
+  function fileBase() {
+    const t = el.title.value.trim().replace(/\.[a-z0-9]+$/i, '');
+    return (t.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'code') + '';
+  }
+
+  function exportCanvas(): Promise<Blob> {
+    const s = layout(options());
+    const c = document.createElement('canvas');
+    draw(c, s, safeScale(s.W, s.H, +scale.get()));
+    return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Could not create the image.'))), 'image/png'));
+  }
+
+  $('dl-png').addEventListener('click', async () => {
+    try {
+      await loadFont(el.font.value);
+      const blob = await exportCanvas();
+      saveBlob(blob, `${fileBase()}.png`);
+      message(msg, 'ok', `Saved <b>${esc(fileBase())}.png</b> (${$('dims').textContent}).`);
+    } catch (e) { message(msg, 'err', esc((e as Error).message)); }
+  });
+
+  $('dl-svg').addEventListener('click', async () => {
+    try {
+      const svg = await toSVG(layout(options()));
+      saveBlob(new Blob([svg], { type: 'image/svg+xml' }), `${fileBase()}.svg`);
+      message(msg, 'ok', `Saved <b>${esc(fileBase())}.svg</b>. The font is built in, so it looks the same everywhere.`);
+    } catch (e) { message(msg, 'err', esc((e as Error).message)); }
+  });
+
+  $('copy-png').addEventListener('click', async () => {
+    const btn = $('copy-png');
+    if (!('ClipboardItem' in window) || !navigator.clipboard?.write) {
+      return message(msg, 'err', 'This browser can’t copy images. Use <b>Download PNG</b> instead.');
+    }
+    try {
+      await loadFont(el.font.value);
+      // Safari needs the ClipboardItem created synchronously with a promise inside
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': exportCanvas() })]);
+      btn.textContent = 'Copied ✓';
+      setTimeout(() => (btn.textContent = 'Copy image'), 1600);
+      message(msg, 'ok', 'Image copied. Paste it into Slack, a doc, an email or a slide.');
+    } catch {
+      message(msg, 'err', 'Couldn’t copy the image — your browser blocked it. Use <b>Download PNG</b> instead.');
+    }
+  });
+
+  // --- inputs ---
+  code.addEventListener('input', update);
+  for (const k of ['language', 'theme', 'font', 'wrap', 'tabSize'] as const) el[k].addEventListener('change', update);
+  for (const k of ['fontSize', 'padding', 'shadow', 'title', 'firstLine', 'highlight'] as const) el[k].addEventListener('input', update);
+  el.lineNumbers.addEventListener('change', update);
+  el.customColor.addEventListener('input', () => { background = 'custom'; bg.set(''); customLabel.classList.add('on'); update(); });
+
+  $<HTMLSelectElement>('sample').addEventListener('change', (e) => {
+    const sel = e.target as HTMLSelectElement;
+    const s = SAMPLES[sel.value];
+    sel.value = '';
+    if (!s) return;
+    code.value = s.code; el.language.value = s.language; el.title.value = s.title; el.highlight.value = s.highlight ?? '';
+    update();
+  });
+
+  const pick = $<HTMLInputElement>('open');
+  $('open-btn').addEventListener('click', () => pick.click());
+  pick.addEventListener('change', async () => {
+    const f = pick.files?.[0];
+    pick.value = '';
+    if (!f) return;
+    if (f.size > 2_000_000) return message(msg, 'err', 'That file is over 2 MB. Paste the part you want to show instead.');
+    const text = await f.text();
+    if (/\u0000/.test(text.slice(0, 4000))) return message(msg, 'err', `<b>${esc(f.name)}</b> doesn’t look like a text file.`);
+    code.value = text;
+    el.title.value = f.name;
+    const lang = languageForFile(f.name);
+    if (lang) el.language.value = lang;
+    message(msg, 'ok', `Opened <b>${esc(f.name)}</b>${lang ? '' : ' — choose its language above'}.`);
+    update();
+  });
+
+  $('reset').addEventListener('click', () => { applyStyle({ ...DEFAULTS }); update(); });
+
+  // --- remember the last snippet and style in this browser only ---
+  function save() {
+    try {
+      const o = options();
+      localStorage.setItem(KEY, JSON.stringify({
+        code: o.code.length <= 100_000 ? o.code : '', language: o.language, title: o.title, highlight: o.highlight,
+        style: { theme: o.theme, background, customColor: o.customColor, font: o.font, fontSize: o.fontSize, padding: o.padding, shadow: o.shadow, window: o.window, lineNumbers: o.lineNumbers, firstLine: o.firstLine, tabSize: o.tabSize, wrap: o.wrap },
+      }));
+    } catch { /* storage full or blocked */ }
+  }
+
+  function restore() {
+    let saved: { code?: string; language?: string; title?: string; highlight?: string; style?: Partial<Style> } | null = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* ignore */ }
+    const style = { ...DEFAULTS, ...(saved?.style ?? {}) } as Style;
+    // drop values that no longer exist (e.g. a removed theme)
+    if (![...el.theme.options].some((o) => o.value === style.theme)) style.theme = DEFAULTS.theme;
+    if (![...el.font.options].some((o) => o.value === style.font)) style.font = DEFAULTS.font;
+    if (style.background !== 'custom' && !$('bg').querySelector(`[data-value="${CSS.escape(style.background)}"]`)) style.background = DEFAULTS.background;
+    applyStyle(style);
+    if (saved?.code) {
+      code.value = saved.code;
+      el.title.value = saved.title ?? '';
+      el.highlight.value = saved.highlight ?? '';
+      if (saved.language && [...el.language.options].some((o) => o.value === saved!.language)) el.language.value = saved.language;
+    } else {
+      const s = SAMPLES.ts;
+      code.value = s.code; el.language.value = s.language; el.title.value = s.title; el.highlight.value = '4-6';
+    }
+  }
+
+  restore();
+  update();
+</script>
