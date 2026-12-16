@@ -1,0 +1,59 @@
+/* DevOps tools (src/pages/tools/ops/). Builds on pdf-tools.css + dev-tools.css. Class prefix: op- */
+
+/* generator: form on the left, live output on the right */
+.op-gen { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.op-form { display: grid; gap: 16px; min-width: 0; }
+.op-out { position: sticky; top: 88px; display: grid; gap: 10px; min-width: 0; }
+.op-out-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.op-out-head > span, .op-out-head > input { margin-inline-end: auto; }
+.dt .op-out-head input[type=text] { width: auto; flex: 1; min-width: 140px; max-width: 280px; min-height: 36px; padding: 0 10px; font-size: 14px; }
+
+/* highlighted code output */
+.op-code { margin: 0; font: 13.5px/1.6 var(--font-mono); white-space: pre; overflow: auto; max-height: min(72vh, 900px); border: 1px solid var(--pt-line); border-radius: 12px; padding: 14px 16px; background: var(--pt-well); color: var(--pt-ink); tab-size: 4; }
+.dt pre.op-code { white-space: pre; word-break: normal; max-height: min(72vh, 900px); }
+.op-code .token.comment, .op-code .token.prolog { color: var(--text-3); font-style: italic; }
+.op-code .token.key, .op-code .token.atrule, .op-code .token.directive, .op-code .token.keyword, .op-code .token.function { color: var(--op-key); }
+.op-code .token.string, .op-code .token.attr-value { color: var(--op-str); }
+.op-code .token.number, .op-code .token.boolean, .op-code .token.important, .op-code .token.null { color: var(--op-num); }
+.op-code .token.variable, .op-code .token.builtin { color: var(--op-var); }
+.op-code .token.punctuation, .op-code .token.operator { color: var(--text-3); }
+.op-code mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-radius: 2px; }
+[data-theme='dark'] .dt { --op-key: #7dd3fc; --op-str: #86efac; --op-num: #fdba74; --op-var: #d8b4fe; }
+[data-theme='light'] .dt { --op-key: #0369a1; --op-str: #15803d; --op-num: #c2410c; --op-var: #7e22ce; }
+
+/* form cards */
+.op-card { background: var(--glass), var(--pt-panel); border: 1px solid var(--pt-line); border-radius: 18px; padding: 18px; display: grid; gap: 14px; }
+.op-card > h3, .op-card-head h3 { font: 600 17px/1.3 var(--font-display); margin: 0; }
+.op-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.op-card-head h3 { margin-inline-end: auto; }
+.op-grid { display: grid; gap: 12px 14px; grid-template-columns: 1fr 1fr; }
+.op-grid > .wide, .op-grid > .op-wide { grid-column: 1 / -1; }
+.op-grid label, .op-card label { display: grid; gap: 4px; font-size: 14px; color: var(--pt-mute); }
+.dt .op-card textarea { min-height: 84px; font-size: 13.5px; white-space: pre; }
+.dt .op-card input[type=text], .dt .op-card input[type=number] { font-size: 14px; }
+.op-help { font-size: 12.5px; color: var(--text-3); line-height: 1.45; }
+.op-checks { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.op-sub { border-top: 1px dashed var(--pt-line); padding-top: 12px; }
+.dt .op-danger { color: var(--pt-acc); }
+
+/* notes: errors / warnings / tips */
+.op-notes { margin: 0; padding: 0; display: grid; gap: 6px; }
+.op-notes li { list-style: none; font-size: 14px; line-height: 1.5; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--pt-line); background: var(--pt-well); }
+.op-notes li.op-err { color: var(--pt-acc); border-color: color-mix(in srgb, var(--pt-acc) 45%, var(--pt-line)); background: var(--pt-acc-soft); }
+.op-notes li.op-warn { color: var(--warn, #d97706); border-color: color-mix(in srgb, #d97706 40%, var(--pt-line)); background: color-mix(in srgb, #d97706 8%, var(--pt-well)); }
+.op-notes li.op-ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--pt-line)); background: color-mix(in srgb, var(--ok) 8%, var(--pt-well)); }
+.op-notes code, .op-help code, .op-card code { font: 0.92em var(--font-mono); }
+.op-notes button { min-height: 28px !important; padding: 0 8px !important; font-size: 13px; margin-left: 6px; }
+
+/* chips (presets) */
+.op-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dt .op-chips button { min-height: 34px; padding: 0 12px; font-size: 14px; border-radius: 99px; }
+.dt .op-chips button[aria-pressed=true] { background: var(--pt-acc); color: var(--accent-ink); border-color: var(--pt-acc); }
+
+@media (max-width: 1000px) {
+  .op-gen { grid-template-columns: minmax(0, 1fr); }
+  .op-out { position: static; }
+}
+@media (max-width: 560px) {
+  .op-grid { grid-template-columns: 1fr; }
+}

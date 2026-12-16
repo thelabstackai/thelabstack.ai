@@ -58,10 +58,10 @@
       "slug": "ops",
       "tagline": "Containers, CI/CD & Linux",
       "description": "Docker, Kubernetes, Linux, cron and CI/CD configuration utilities.",
-      "url": "https://ops.thelabstack.ai",
+      "url": "https://thelabstack.ai/tools/ops/",
       "icon": "container",
       "color": "blue",
-      "status": "planned"
+      "status": "active"
     },
     {
       "id": "cloud",
@@ -567,99 +567,130 @@
     {
       "id": "docker-compose-generator",
       "name": "Docker Compose Generator",
-      "description": "Generate docker-compose.yml files from service definitions.",
+      "description": "Build a valid compose.yaml from ready-made services like Postgres, Redis and Nginx, with health checks and dependencies.",
       "category": "ops",
-      "url": "https://ops.thelabstack.ai/docker-compose-generator",
+      "url": "https://thelabstack.ai/tools/ops/docker-compose-generator/",
       "tags": [
         "docker",
         "compose",
+        "docker-compose",
         "yaml",
-        "generate"
+        "generate",
+        "postgres",
+        "redis"
       ],
       "icon": "container",
-      "status": "coming-soon",
+      "status": "active",
       "featured": true,
-      "addedDate": "2026-11-03"
+      "addedDate": "2026-12-16",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "kubernetes-yaml-generator",
       "name": "Kubernetes YAML Generator",
-      "description": "Create Kubernetes manifests for pods, services, and deployments.",
+      "description": "Generate Deployment, Service, Ingress, HPA, ConfigMap and Secret manifests with resources and probes.",
       "category": "ops",
-      "url": "https://ops.thelabstack.ai/kubernetes-yaml-generator",
+      "url": "https://thelabstack.ai/tools/ops/kubernetes-yaml-generator/",
       "tags": [
         "k8s",
         "kubernetes",
         "yaml",
-        "manifest"
+        "manifest",
+        "deployment",
+        "ingress",
+        "hpa"
       ],
       "icon": "boxes",
-      "status": "coming-soon",
-      "addedDate": "2026-11-04"
+      "status": "active",
+      "addedDate": "2026-12-16",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "cron-expression-builder",
       "name": "Cron Expression Builder",
-      "description": "Build and visualize cron expressions for scheduled tasks.",
+      "description": "Build cron schedules, read them in plain English and see the next run times.",
       "category": "ops",
-      "url": "https://ops.thelabstack.ai/cron-expression-builder",
+      "url": "https://thelabstack.ai/tools/ops/cron-expression-builder/",
       "tags": [
         "cron",
+        "crontab",
         "schedule",
         "time",
-        "job"
+        "job",
+        "github actions",
+        "cronjob"
       ],
       "icon": "clock",
-      "status": "coming-soon",
-      "addedDate": "2026-11-05"
+      "status": "active",
+      "addedDate": "2026-12-16",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "linux-command-reference",
       "name": "Linux Command Reference",
       "description": "Search and reference common Linux command-line utilities.",
       "category": "ops",
-      "url": "https://ops.thelabstack.ai/linux-command-reference",
+      "url": "https://thelabstack.ai/tools/ops/linux-command-reference/",
       "tags": [
         "linux",
         "cli",
         "command",
-        "reference"
+        "reference",
+        "bash",
+        "cheat sheet",
+        "terminal"
       ],
       "icon": "terminal",
-      "status": "coming-soon",
-      "addedDate": "2026-11-06"
+      "status": "active",
+      "addedDate": "2026-12-16",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "nginx-configuration-generator",
       "name": "Nginx Configuration Generator",
-      "description": "Generate Nginx server blocks and configuration snippets.",
+      "description": "Generate secure Nginx configs for static sites, SPAs, reverse proxies, PHP and redirects, with HTTPS.",
       "category": "ops",
-      "url": "https://ops.thelabstack.ai/nginx-configuration-generator",
+      "url": "https://thelabstack.ai/tools/ops/nginx-configuration-generator/",
       "tags": [
         "nginx",
         "config",
         "server",
-        "generate"
+        "generate",
+        "reverse proxy",
+        "https",
+        "lets encrypt"
       ],
       "icon": "server",
-      "status": "coming-soon",
-      "addedDate": "2026-11-07"
+      "status": "active",
+      "addedDate": "2026-12-16",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "cicd-yaml-validator",
       "name": "CI/CD YAML Validator",
-      "description": "Validate CI/CD pipeline YAML files for syntax errors.",
+      "description": "Validate GitHub Actions, GitLab CI and CircleCI YAML against official schemas, with line numbers.",
       "category": "ops",
-      "url": "https://ops.thelabstack.ai/cicd-yaml-validator",
+      "url": "https://thelabstack.ai/tools/ops/cicd-yaml-validator/",
       "tags": [
         "cicd",
+        "ci",
         "yaml",
         "validate",
-        "pipeline"
+        "pipeline",
+        "github actions",
+        "gitlab",
+        "circleci"
       ],
       "icon": "git-branch",
-      "status": "coming-soon",
-      "addedDate": "2026-11-08"
+      "status": "active",
+      "addedDate": "2026-12-16",
+      "processing": "browser",
+      "badge": "new"
     },
     {
       "id": "sql-formatter",

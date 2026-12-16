@@ -1,0 +1,282 @@
+---
+import DevToolLayout from '../../../layouts/DevToolLayout.astro';
+import '../../../styles/ops.css';
+---
+<DevToolLayout
+  category="ops" categoryLabel="devops tools" color="blue"
+  slug="docker-compose-generator"
+  name="Docker Compose Generator"
+  description="Build a docker-compose.yml from ready-made services (Postgres, MySQL, Redis, MongoDB, Nginx and more) or your own. Ports, env vars, volumes, health checks and depends_on, validated as you type."
+  icon="container"
+  heading="Docker Compose Generator"
+  lead="Pick the services your app needs, adjust ports, environment variables and volumes, and get a clean, valid compose.yaml. Databases come with sensible health checks, and services that depend on them wait until they're ready."
+  privacy="Runs in your browser — nothing you type leaves your device."
+  steps={[
+    ['Add services', 'Start from a template like Postgres or Redis, or a blank service for your own image or Dockerfile.'],
+    ['Fill in the details', 'Ports, environment variables, volumes, restart policy and dependencies. Problems are flagged as you type.'],
+    ['Copy or download', 'Save it as compose.yaml next to your project and run docker compose up -d.'],
+  ]}
+>
+  <div class="op-gen">
+    <div class="op-form">
+      <div class="op-card">
+        <div class="op-grid">
+          <label><span>Project name <span class="op-help">optional</span></span>
+            <input type="text" id="project" placeholder="e.g. myapp" spellcheck="false" />
+          </label>
+          <div>
+            <span class="op-help">Add a service</span>
+            <div class="op-chips mt-1" id="add">
+              <button type="button" data-t="postgres">Postgres</button>
+              <button type="button" data-t="mysql">MySQL</button>
+              <button type="button" data-t="mongo">MongoDB</button>
+              <button type="button" data-t="redis">Redis</button>
+              <button type="button" data-t="nginx">Nginx</button>
+              <button type="button" data-t="rabbitmq">RabbitMQ</button>
+              <button type="button" data-t="adminer">Adminer</button>
+              <button type="button" data-t="node">Node.js app</button>
+              <button type="button" data-t="python">Python app</button>
+              <button type="button" data-t="blank">+ Blank</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="services" class="op-form"></div>
+      <div class="dt-row"><button type="button" class="dt-small" id="clear">Remove all services</button></div>
+    </div>
+
+    <div class="op-out">
+      <div class="op-out-head">
+        <input type="text" id="fname" value="compose.yaml" aria-label="File name" spellcheck="false" />
+        <button type="button" class="dt-small" data-copy-code="out">Copy</button>
+        <button type="button" class="dt-small" data-download="out" data-filename="fname">Download</button>
+      </div>
+      <pre class="op-code"><code id="out"></code></pre>
+      <ul class="op-notes" id="notes" hidden></ul>
+      <p class="op-help">Run it with <code>docker compose up -d</code>. Keep real passwords out of git: put them in a <code>.env</code> file next to compose.yaml and reference them as <code>{'${DB_PASSWORD}'}</code>.</p>
+    </div>
+  </div>
+</DevToolLayout>
+
+<script>
+  import { byId, esc } from '../../../lib/dev-tools/client';
+  import { toYaml, Q, type YamlValue } from '../../../lib/ops/yaml-emit';
+  import { show, wireOutput, parsePairs, lines, notes } from '../../../lib/ops/client';
+
+  interface Svc { id: number; name: string; image: string; build: string; ports: string; env: string; volumes: string; deps: string[]; restart: string; command: string; health: string }
+
+  const TEMPLATES: Record<string, Omit<Svc, 'id' | 'deps'>> = {
+    postgres: { name: 'db', image: 'postgres:17', build: '', ports: '5432:5432', env: 'POSTGRES_USER=app\nPOSTGRES_PASSWORD=change-me\nPOSTGRES_DB=app', volumes: 'db-data:/var/lib/postgresql/data', restart: 'unless-stopped', command: '', health: 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}' },
+    mysql: { name: 'mysql', image: 'mysql:8.4', build: '', ports: '3306:3306', env: 'MYSQL_ROOT_PASSWORD=change-me\nMYSQL_DATABASE=app\nMYSQL_USER=app\nMYSQL_PASSWORD=change-me', volumes: 'mysql-data:/var/lib/mysql', restart: 'unless-stopped', command: '', health: 'mysqladmin ping -h localhost' },
+    mongo: { name: 'mongo', image: 'mongo:8', build: '', ports: '27017:27017', env: 'MONGO_INITDB_ROOT_USERNAME=app\nMONGO_INITDB_ROOT_PASSWORD=change-me', volumes: 'mongo-data:/data/db', restart: 'unless-stopped', command: '', health: 'mongosh --quiet --eval "db.adminCommand(\'ping\')"' },
+    redis: { name: 'cache', image: 'redis:7-alpine', build: '', ports: '6379:6379', env: '', volumes: 'redis-data:/data', restart: 'unless-stopped', command: 'redis-server --appendonly yes', health: 'redis-cli ping' },
+    nginx: { name: 'nginx', image: 'nginx:alpine', build: '', ports: '80:80', env: '', volumes: './nginx.conf:/etc/nginx/conf.d/default.conf:ro\n./public:/usr/share/nginx/html:ro', restart: 'unless-stopped', command: '', health: '' },
+    rabbitmq: { name: 'rabbitmq', image: 'rabbitmq:4-management', build: '', ports: '5672:5672\n15672:15672', env: 'RABBITMQ_DEFAULT_USER=app\nRABBITMQ_DEFAULT_PASS=change-me', volumes: 'rabbitmq-data:/var/lib/rabbitmq', restart: 'unless-stopped', command: '', health: 'rabbitmq-diagnostics -q ping' },
+    adminer: { name: 'adminer', image: 'adminer', build: '', ports: '8081:8080', env: '', volumes: '', restart: 'unless-stopped', command: '', health: '' },
+    node: { name: 'web', image: '', build: '.', ports: '3000:3000', env: 'NODE_ENV=production', volumes: '', restart: 'unless-stopped', command: '', health: '' },
+    python: { name: 'api', image: '', build: '.', ports: '8000:8000', env: 'PYTHONUNBUFFERED=1', volumes: '', restart: 'unless-stopped', command: '', health: '' },
+    blank: { name: 'app', image: '', build: '', ports: '', env: '', volumes: '', restart: 'unless-stopped', command: '', health: '' },
+  };
+
+  let seq = 0;
+  let services: Svc[] = [];
+  const box = byId('services'), out = byId('out'), noteEl = byId('notes'), project = byId<HTMLInputElement>('project');
+
+  function add(t: string, deps: string[] = []) {
+    const base = TEMPLATES[t];
+    let name = base.name, n = 2;
+    while (services.some((s) => s.name === name)) name = `${base.name}${n++}`;
+    services.push({ ...base, name, id: ++seq, deps });
+  }
+
+  const RESTART = ['no', 'always', 'unless-stopped', 'on-failure'];
+  function card(s: Svc) {
+    const f = (k: keyof Svc, label: string, ph = '', help = '') =>
+      `<label>${label}<input type="text" data-k="${k}" value="${esc(s[k] as string)}" placeholder="${esc(ph)}" spellcheck="false" />${help ? `<span class="op-help">${help}</span>` : ''}</label>`;
+    const ta = (k: keyof Svc, label: string, ph: string, help: string) =>
+      `<label>${label}<textarea data-k="${k}" rows="3" placeholder="${esc(ph)}" spellcheck="false">${esc(s[k] as string)}</textarea><span class="op-help">${help}</span></label>`;
+    return `<div class="op-card" data-id="${s.id}">
+      <div class="op-card-head"><h3>${esc(s.name || 'service')}</h3><button type="button" class="dt-small op-danger" data-act="remove">Remove</button></div>
+      <div class="op-grid">
+        ${f('name', 'Service name', 'e.g. web')}
+        ${f('image', 'Image', 'e.g. postgres:17', s.build ? 'Optional with a build — used as the image tag' : '')}
+        ${f('build', 'Build from Dockerfile in', 'e.g. . or ./api', 'Leave empty to use a ready-made image')}
+        <label>Restart<select data-k="restart">${RESTART.map((r) => `<option${r === s.restart ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
+        ${ta('ports', 'Ports', '8080:80', 'host:container, one per line')}
+        ${ta('volumes', 'Volumes', 'data:/var/lib/data\n./src:/app/src', 'name:/path (named volume) or ./path:/path (folder)')}
+        <div class="op-wide">${ta('env', 'Environment variables', 'KEY=value', 'KEY=value, one per line')}</div>
+        ${f('command', 'Command', 'optional — overrides the image default')}
+        ${f('health', 'Health check command', 'optional, e.g. curl -f http://localhost/', 'Use $$ for variables the container should expand')}
+        <div class="op-wide deps"></div>
+      </div>
+    </div>`;
+  }
+
+  function renderDeps() {
+    box.querySelectorAll<HTMLElement>('.op-card').forEach((c) => {
+      const s = services.find((x) => x.id === +c.dataset.id!)!;
+      const others = services.filter((x) => x.id !== s.id && x.name);
+      s.deps = s.deps.filter((d) => others.some((o) => o.name === d));
+      c.querySelector('.deps')!.innerHTML = others.length
+        ? `<span class="op-help">Starts after</span><div class="op-checks">${others.map((o) => `<label class="dt-check"><input type="checkbox" data-dep="${esc(o.name)}"${s.deps.includes(o.name) ? ' checked' : ''} /> ${esc(o.name)}${o.health ? ' <span class="op-help">(waits until healthy)</span>' : ''}</label>`).join('')}</div>`
+        : '';
+      c.querySelector('h3')!.textContent = s.name || 'service';
+    });
+  }
+
+  function renderCards() {
+    box.innerHTML = services.map(card).join('');
+    renderDeps();
+    generate();
+  }
+
+  const isNamedVolume = (src: string) => !!src && !/^[./~$]/.test(src) && !src.includes('/');
+  const PORT = /^(?:(?:\d{1,3}\.){3}\d{1,3}:|\[[0-9a-f:]+\]:)?(?:\d{1,5}(?:-\d{1,5})?:)?\d{1,5}(?:-\d{1,5})?(?:\/(?:tcp|udp|sctp))?$/i;
+
+  function generate() {
+    const problems: { kind: 'err' | 'warn' | 'ok'; text: string }[] = [];
+    const doc: { [k: string]: YamlValue } = {};
+    const proj = project.value.trim();
+    if (proj) {
+      doc.name = proj;
+      if (!/^[a-z0-9][a-z0-9_-]*$/.test(proj)) problems.push({ kind: 'err', text: `Project name <code>${esc(proj)}</code> may only use lowercase letters, digits, - and _, and must start with a letter or digit.` });
+    }
+    const svcs: { [k: string]: YamlValue } = {};
+    const named = new Set<string>();
+    const hostPorts = new Map<string, string>();
+    const names = new Map<string, number>();
+    for (const s of services) names.set(s.name, (names.get(s.name) ?? 0) + 1);
+
+    for (const s of services) {
+      const label = `<b>${esc(s.name || '(unnamed)')}</b>`;
+      if (!s.name) problems.push({ kind: 'err', text: 'A service has no name.' });
+      else if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(s.name)) problems.push({ kind: 'err', text: `${label}: service names may only use letters, digits, <code>.</code>, <code>-</code> and <code>_</code>.` });
+      if (names.get(s.name)! > 1 && s.name) problems.push({ kind: 'err', text: `Two services are called ${label}.` });
+      if (!s.image.trim() && !s.build.trim()) problems.push({ kind: 'err', text: `${label} needs an image or a build folder.` });
+      if (/:latest$/.test(s.image.trim())) problems.push({ kind: 'warn', text: `${label} uses <code>:latest</code>. Pin a version so rebuilds don't change under you.` });
+
+      const svc: { [k: string]: YamlValue } = {};
+      if (s.image.trim()) svc.image = s.image.trim();
+      if (s.build.trim()) svc.build = s.build.trim();
+      if (s.restart !== 'no') svc.restart = s.restart;
+      if (s.command.trim()) svc.command = s.command.trim();
+
+      const ports = lines(s.ports);
+      for (const p of ports) {
+        if (!PORT.test(p)) problems.push({ kind: 'err', text: `${label}: port <code>${esc(p)}</code> should look like <code>8080:80</code>.` });
+        const parts = p.replace(/\/\w+$/, '').split(':');
+        if (parts.length >= 2) {
+          const host = parts.slice(0, -1).join(':');
+          const owner = hostPorts.get(host);
+          if (owner && owner !== s.name) problems.push({ kind: 'err', text: `Host port <code>${esc(host)}</code> is used by both <b>${esc(owner)}</b> and ${label}.` });
+          hostPorts.set(host, s.name);
+        }
+      }
+      if (ports.length) svc.ports = ports.map((p) => new Q(p));
+
+      const env = parsePairs(s.env);
+      if (env.length) {
+        const m: { [k: string]: YamlValue } = {};
+        for (const [k, v] of env) {
+          m[k] = v;
+          if (/password|secret|token/i.test(k) && /^(change-me|password|secret|123456|admin)$/i.test(v)) problems.push({ kind: 'warn', text: `${label}: <code>${esc(k)}</code> still has a placeholder value. Set a real one (ideally from a <code>.env</code> file).` });
+        }
+        svc.environment = m;
+      }
+
+      const vols = lines(s.volumes);
+      for (const v of vols) {
+        const src = v.split(':')[0];
+        if (!v.includes(':')) { /* anonymous volume */ }
+        else if (isNamedVolume(src)) named.add(src);
+      }
+      if (vols.length) svc.volumes = vols;
+
+      const deps = s.deps.filter((d) => names.has(d));
+      if (deps.length) {
+        const healthy = deps.map((d) => services.find((x) => x.name === d)!).filter((d) => d.health.trim());
+        if (healthy.length) {
+          const m: { [k: string]: YamlValue } = {};
+          for (const d of deps) m[d] = { condition: healthy.some((h) => h.name === d) ? 'service_healthy' : 'service_started' };
+          svc.depends_on = m;
+        } else svc.depends_on = deps;
+      }
+
+      if (s.health.trim()) svc.healthcheck = { test: ['CMD-SHELL', s.health.trim()], interval: '10s', timeout: '5s', retries: 5, start_period: '10s' };
+      if (s.name) svcs[s.name] = svc;
+    }
+
+    // dependency cycles
+    const graph = new Map(services.map((s) => [s.name, s.deps]));
+    const seen = new Set<string>(), stack = new Set<string>();
+    const visit = (n: string): string | null => {
+      if (stack.has(n)) return n;
+      if (seen.has(n)) return null;
+      seen.add(n); stack.add(n);
+      for (const d of graph.get(n) ?? []) { const c = visit(d); if (c) return c; }
+      stack.delete(n);
+      return null;
+    };
+    for (const s of services) { const c = visit(s.name); if (c) { problems.push({ kind: 'err', text: `Services wait on each other in a loop (through <b>${esc(c)}</b>). Untick one “Starts after”.` }); break; } }
+
+    doc.services = services.length ? svcs : {};
+    if (named.size) doc.volumes = Object.fromEntries([...named].map((n) => [n, {}]));
+    if (!services.length) problems.push({ kind: 'warn', text: 'Add at least one service.' });
+    if (!problems.some((p) => p.kind === 'err') && services.length) problems.push({ kind: 'ok', text: `Valid compose file with ${services.length} service${services.length > 1 ? 's' : ''}${named.size ? ` and ${named.size} named volume${named.size > 1 ? 's' : ''}` : ''}.` });
+    show(out, toYaml(doc), 'yaml');
+    notes(noteEl, problems);
+  }
+
+  box.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    const c = t.closest<HTMLElement>('.op-card');
+    if (!c || !t.dataset.k) return;
+    const s = services.find((x) => x.id === +c.dataset.id!)!;
+    const k = t.dataset.k as keyof Svc;
+    if (k === 'name') {
+      const old = s.name;
+      s.name = t.value.trim();
+      services.forEach((o) => (o.deps = o.deps.map((d) => (d === old ? s.name : d))));
+      renderDeps();
+    } else (s as unknown as Record<string, string>)[k] = t.value;
+    generate();
+  });
+  box.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    const c = t.closest<HTMLElement>('.op-card');
+    if (!c) return;
+    const s = services.find((x) => x.id === +c.dataset.id!)!;
+    if (t.dataset.dep) {
+      s.deps = t.checked ? [...s.deps, t.dataset.dep] : s.deps.filter((d) => d !== t.dataset.dep);
+      generate();
+    } else if (t.dataset.k === 'restart') { s.restart = t.value; generate(); }
+  });
+  box.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act=remove]');
+    if (!b) return;
+    const id = +b.closest<HTMLElement>('.op-card')!.dataset.id!;
+    const gone = services.find((s) => s.id === id)!.name;
+    services = services.filter((s) => s.id !== id);
+    services.forEach((s) => (s.deps = s.deps.filter((d) => d !== gone)));
+    renderCards();
+  });
+  byId('add').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-t]');
+    if (!b) return;
+    add(b.dataset.t!);
+    renderCards();
+    box.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    box.lastElementChild?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+  });
+  byId('clear').addEventListener('click', () => { services = []; renderCards(); });
+  project.addEventListener('input', generate);
+
+  // starter stack: app + database + cache
+  add('node');
+  add('postgres');
+  add('redis');
+  services[0].deps = ['db', 'cache'];
+  services[0].env = 'NODE_ENV=production\nDATABASE_URL=postgres://app:change-me@db:5432/app\nREDIS_URL=redis://cache:6379';
+  wireOutput();
+  renderCards();
+</script>

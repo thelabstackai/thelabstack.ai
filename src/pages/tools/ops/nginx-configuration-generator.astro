@@ -1,0 +1,402 @@
+---
+import DevToolLayout from '../../../layouts/DevToolLayout.astro';
+import '../../../styles/ops.css';
+---
+<DevToolLayout
+  category="ops" categoryLabel="devops tools" color="blue"
+  slug="nginx-configuration-generator"
+  name="Nginx Configuration Generator"
+  description="Generate an Nginx server block for a static site, single-page app, reverse proxy, PHP-FPM app or redirect — with HTTPS (Let's Encrypt), HTTP→HTTPS and www redirects, HTTP/2, gzip, caching, security headers and rate limiting."
+  icon="server"
+  heading="Nginx Configuration Generator"
+  lead="Answer a few questions and get a commented, secure Nginx config: HTTPS with modern TLS settings, the right redirects, compression, caching and security headers — plus the exact commands to install it."
+  privacy="Runs in your browser — nothing you type leaves your device."
+  steps={[
+    ['Pick what you are serving', 'A static site, a single-page app, an app behind a reverse proxy, PHP, or a redirect.'],
+    ['Set the domain and HTTPS', 'Choose how www is handled and where the certificate lives. Let’s Encrypt paths are filled in for you.'],
+    ['Install it', 'Download the .conf file and follow the commands under it. nginx -t checks it before reloading.'],
+  ]}
+>
+  <div class="op-gen">
+    <div class="op-form" id="form">
+      <div class="op-card">
+        <h3>What are you serving?</h3>
+        <fieldset class="pt-choices" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))">
+          <legend class="sr-only">Site type</legend>
+          <label class="pt-choice"><input type="radio" name="type" value="proxy" checked /><b>Reverse proxy</b><span>Node, Python, Go, Java…</span></label>
+          <label class="pt-choice"><input type="radio" name="type" value="spa" /><b>Single-page app</b><span>React, Vue, Angular</span></label>
+          <label class="pt-choice"><input type="radio" name="type" value="static" /><b>Static site</b><span>HTML files</span></label>
+          <label class="pt-choice"><input type="radio" name="type" value="php" /><b>PHP</b><span>WordPress, Laravel</span></label>
+          <label class="pt-choice"><input type="radio" name="type" value="redirect" /><b>Redirect</b><span>Send to another URL</span></label>
+        </fieldset>
+      </div>
+
+      <div class="op-card">
+        <h3>Domain</h3>
+        <div class="op-grid">
+          <label>Domain<input type="text" id="domain" value="example.com" spellcheck="false" /></label>
+          <label>www<select id="www">
+            <option value="to-apex">Redirect www → example.com</option>
+            <option value="to-www">Redirect example.com → www</option>
+            <option value="both">Serve both</option>
+            <option value="none">No www</option>
+          </select></label>
+          <label>HTTPS<select id="tls">
+            <option value="le">Let’s Encrypt (certbot)</option>
+            <option value="custom">My own certificate</option>
+            <option value="none">HTTP only</option>
+          </select></label>
+          <label class="dt-check" id="hstsL"><input type="checkbox" id="hsts" checked /> HSTS (always HTTPS)</label>
+          <label class="op-wide" id="certL">Certificate (fullchain)<input type="text" id="cert" spellcheck="false" /></label>
+          <label class="op-wide" id="keyL">Private key<input type="text" id="key" spellcheck="false" /></label>
+        </div>
+      </div>
+
+      <div class="op-card" id="proxyBox">
+        <h3>Backend</h3>
+        <div class="op-grid">
+          <label class="op-wide">App servers<textarea id="upstreams" rows="2" spellcheck="false">127.0.0.1:3000</textarea><span class="op-help">host:port or unix:/path.sock, one per line. Several lines = load balancing.</span></label>
+          <label>Load balancing<select id="lb"><option value="">Round robin</option><option value="least_conn">Least connections</option><option value="ip_hash">Sticky (by client IP)</option></select></label>
+          <label>Timeout (seconds)<input type="number" id="timeout" value="60" min="1" max="3600" /></label>
+          <label class="dt-check op-wide"><input type="checkbox" id="ws" checked /> WebSocket support</label>
+        </div>
+      </div>
+
+      <div class="op-card" id="rootBox">
+        <h3>Files</h3>
+        <div class="op-grid">
+          <label class="op-wide">Document root<input type="text" id="root" spellcheck="false" /></label>
+          <label class="op-wide" id="fpmL">PHP-FPM socket<input type="text" id="fpm" value="unix:/run/php/php8.3-fpm.sock" spellcheck="false" /><span class="op-help">Check yours with <code>ls /run/php/</code>. A TCP address like 127.0.0.1:9000 also works.</span></label>
+        </div>
+      </div>
+
+      <div class="op-card" id="redirBox" hidden>
+        <h3>Redirect</h3>
+        <div class="op-grid">
+          <label class="op-wide">Send visitors to<input type="text" id="target" value="https://www.example.org" spellcheck="false" /></label>
+          <label class="dt-check"><input type="checkbox" id="keepPath" checked /> Keep the path</label>
+          <label>Type<select id="code"><option value="301">301 Permanent</option><option value="302">302 Temporary</option></select></label>
+        </div>
+      </div>
+
+      <div class="op-card">
+        <h3>Performance &amp; security</h3>
+        <div class="op-grid">
+          <label class="dt-check"><input type="checkbox" id="gzip" checked /> Gzip compression</label>
+          <label class="dt-check"><input type="checkbox" id="headers" checked /> Security headers</label>
+          <label class="dt-check" id="cacheL"><input type="checkbox" id="cache" checked /> Cache static files (30 days)</label>
+          <label class="dt-check"><input type="checkbox" id="logs" checked /> Separate log files</label>
+          <label>Max upload size (MB)<input type="number" id="upload" value="10" min="0" max="100000" /></label>
+          <label>Rate limit (requests/second per IP)<input type="number" id="rate" value="0" min="0" max="100000" /><span class="op-help">0 = off</span></label>
+          <label class="dt-check"><input type="checkbox" id="ipv6" checked /> Listen on IPv6</label>
+          <label class="dt-check"><input type="checkbox" id="old" /> Nginx older than 1.25.1</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="op-out">
+      <div class="op-out-head">
+        <input type="text" id="fname" value="example.com.conf" aria-label="File name" spellcheck="false" />
+        <button type="button" class="dt-small" data-copy-code="out">Copy</button>
+        <button type="button" class="dt-small" data-download="out" data-filename="fname">Download</button>
+      </div>
+      <pre class="op-code"><code id="out"></code></pre>
+      <ul class="op-notes" id="notes" hidden></ul>
+      <div class="op-out-head mt-2"><span class="op-help">Install (Debian/Ubuntu)</span><button type="button" class="dt-small" data-copy-code="install">Copy</button></div>
+      <pre class="op-code"><code id="install"></code></pre>
+    </div>
+  </div>
+</DevToolLayout>
+
+<script>
+  import { byId, esc } from '../../../lib/dev-tools/client';
+  import { show, wireOutput, lines, notes } from '../../../lib/ops/client';
+
+  const v = (id: string) => byId<HTMLInputElement>(id).value.trim();
+  const on = (id: string) => byId<HTMLInputElement>(id).checked;
+  const type = () => (document.querySelector<HTMLInputElement>('input[name=type]:checked')!.value) as 'proxy' | 'spa' | 'static' | 'php' | 'redirect';
+  const DOMAIN = /^(?!-)([a-z0-9-]{1,63}\.)+[a-z]{2,63}$/i;
+  const MOZ_CIPHERS = 'ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384:DHE-RSA-CHACHA20-POLY1305';
+
+  let lastDomain = v('domain');
+  function syncDefaults(force = false) {
+    const d = v('domain') || 'example.com', t = type();
+    const certI = byId<HTMLInputElement>('cert'), keyI = byId<HTMLInputElement>('key'), rootI = byId<HTMLInputElement>('root'), f = byId<HTMLInputElement>('fname');
+    const was = (val: string, tmpl: (x: string) => string) => force || !val || val === tmpl(lastDomain);
+    if (was(certI.value, (x) => `/etc/letsencrypt/live/${x}/fullchain.pem`) || v('tls') === 'le') certI.value = `/etc/letsencrypt/live/${d}/fullchain.pem`;
+    if (was(keyI.value, (x) => `/etc/letsencrypt/live/${x}/privkey.pem`) || v('tls') === 'le') keyI.value = `/etc/letsencrypt/live/${d}/privkey.pem`;
+    const rootFor = (x: string, tt: string) => `/var/www/${x}${tt === 'php' ? '/public' : tt === 'spa' ? '/dist' : '/html'}`;
+    if (force || ['/html', '/public', '/dist'].some((s) => rootI.value === `/var/www/${lastDomain}${s}`) || !rootI.value) rootI.value = rootFor(d, t);
+    if (f.value === `${lastDomain}.conf` || force) f.value = `${d}.conf`;
+    lastDomain = d;
+  }
+
+  function sync() {
+    const t = type(), tls = v('tls');
+    byId('proxyBox').hidden = t !== 'proxy';
+    byId('rootBox').hidden = t === 'proxy' || t === 'redirect';
+    byId('fpmL').hidden = t !== 'php';
+    byId('redirBox').hidden = t !== 'redirect';
+    byId('cacheL').hidden = t === 'proxy' || t === 'redirect';
+    byId('certL').hidden = byId('keyL').hidden = tls === 'none';
+    byId<HTMLInputElement>('cert').readOnly = byId<HTMLInputElement>('key').readOnly = tls === 'le';
+    byId('hstsL').hidden = tls === 'none';
+    const d = v('domain') || 'example.com';
+    const www = byId<HTMLSelectElement>('www');
+    const bare = d.replace(/^www\./, '');
+    www.options[0].text = `Redirect www → ${bare}`;
+    www.options[1].text = `Redirect ${bare} → www`;
+  }
+
+  function generate() {
+    const P: { kind: 'err' | 'warn' | 'ok'; text: string }[] = [];
+    const t = type(), tls = v('tls'), https = tls !== 'none';
+    const raw = v('domain').toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+    if (!DOMAIN.test(raw)) P.push({ kind: 'err', text: `<code>${esc(raw || '(empty)')}</code> isn't a valid domain name.` });
+    const apex = raw.replace(/^www\./, '') || 'example.com';
+    const wwwMode = byId<HTMLSelectElement>('www').value;
+    const primary = wwwMode === 'to-www' ? `www.${apex}` : apex;
+    const secondary = wwwMode === 'to-apex' ? `www.${apex}` : wwwMode === 'to-www' ? apex : null;
+    const names = wwwMode === 'both' ? `${apex} www.${apex}` : primary;
+    const allNames = wwwMode === 'none' ? apex : `${apex} www.${apex}`;
+    const v6 = on('ipv6'), old = on('old');
+    const id = apex.replace(/[^a-z0-9]+/g, '_');
+    const scheme = https ? 'https' : 'http';
+    const cert = v('cert'), key = v('key');
+    if (https && (!cert.startsWith('/') || !key.startsWith('/'))) P.push({ kind: 'err', text: 'Certificate and key need absolute paths (starting with <code>/</code>).' });
+
+    const out: string[] = [];
+    const add = (s = '') => out.push(s);
+    add(`# ${apex} — generated by TheLabStack.ai Nginx Configuration Generator`);
+    add('# Put this file in /etc/nginx/sites-available/ (or /etc/nginx/conf.d/). It is included inside the http { } block.');
+    add();
+
+    // http-context helpers
+    const rate = Math.max(0, Math.floor(+v('rate') || 0));
+    const ws = t === 'proxy' && on('ws');
+    if (ws) {
+      add('# WebSocket: send "Connection: upgrade" only when the client asks for it');
+      add('# (if another file already defines $connection_upgrade, delete this map)');
+      add('map $http_upgrade $connection_upgrade {');
+      add('    default upgrade;');
+      add("    ''      close;");
+      add('}');
+      add();
+    }
+    if (rate > 0 && t !== 'redirect') {
+      add(`# Rate limit: ${rate} request${rate > 1 ? 's' : ''}/second per client IP, short bursts allowed`);
+      add(`limit_req_zone $binary_remote_addr zone=${id}_limit:10m rate=${rate}r/s;`);
+      add();
+    }
+    let upstream = '';
+    if (t === 'proxy') {
+      const ups = lines(byId<HTMLTextAreaElement>('upstreams').value);
+      if (!ups.length) P.push({ kind: 'err', text: 'Add at least one app server, e.g. <code>127.0.0.1:3000</code>.' });
+      for (const u of ups) {
+        if (!/^(unix:\/\S+|[a-z0-9.-]+:\d{1,5}|\[[0-9a-f:]+\]:\d{1,5})$/i.test(u)) P.push({ kind: 'err', text: `App server <code>${esc(u)}</code> should look like <code>127.0.0.1:3000</code> or <code>unix:/run/app.sock</code>.` });
+        if (/^localhost:/i.test(u)) P.push({ kind: 'warn', text: '<code>localhost</code> may resolve to IPv6 (::1) first. If your app only listens on IPv4, use <code>127.0.0.1</code>.' });
+      }
+      upstream = `${id}_app`;
+      add(`upstream ${upstream} {`);
+      if (v('lb')) add(`    ${v('lb')};`);
+      for (const u of ups.length ? ups : ['127.0.0.1:3000']) add(`    server ${u};`);
+      add('}');
+      add();
+    }
+
+    const listen = (port: number, ssl: boolean) => {
+      const sfx = ssl ? (old ? ' ssl http2' : ' ssl') : '';
+      add(`    listen ${port}${sfx};`);
+      if (v6) add(`    listen [::]:${port}${sfx};`);
+      if (ssl && !old) add('    http2 on;');
+    };
+    const sslBlock = () => {
+      add();
+      add(`    ssl_certificate     ${cert};`);
+      add(`    ssl_certificate_key ${key};`);
+      add('    ssl_protocols TLSv1.2 TLSv1.3;');
+      add(`    ssl_ciphers ${MOZ_CIPHERS};`);
+      add('    ssl_prefer_server_ciphers off;');
+      add('    ssl_session_timeout 1d;');
+      add('    ssl_session_cache shared:SSL:10m;');
+      add('    ssl_session_tickets off;');
+    };
+
+    // port 80: redirect everything to https
+    if (https) {
+      add('# HTTP → HTTPS');
+      add('server {');
+      listen(80, false);
+      add(`    server_name ${allNames};`);
+      if (tls === 'le') {
+        add();
+        add("    # Let's Encrypt renewals (certbot --webroot)");
+        add('    location /.well-known/acme-challenge/ {');
+        add('        root /var/www/certbot;');
+        add('    }');
+        add();
+        add('    location / {');
+        add(`        return 301 https://${primary}$request_uri;`);
+        add('    }');
+      } else add(`    return 301 https://${primary}$request_uri;`);
+      add('}');
+      add();
+    }
+    if (secondary) {
+      add(`# ${secondary} → ${primary}`);
+      add('server {');
+      listen(https ? 443 : 80, https);
+      add(`    server_name ${secondary};`);
+      if (https) sslBlock();
+      add();
+      add(`    return 301 ${scheme}://${primary}$request_uri;`);
+      add('}');
+      add();
+    }
+
+    // main server
+    add('server {');
+    listen(https ? 443 : 80, https);
+    add(`    server_name ${names};`);
+    if (https) sslBlock();
+    add();
+    add('    server_tokens off;');
+    if (t !== 'redirect') {
+      const mb = Math.max(0, Math.floor(+v('upload') || 0));
+      add(`    client_max_body_size ${mb}m;`);
+    }
+    if (on('logs')) {
+      add();
+      add(`    access_log /var/log/nginx/${apex}.access.log;`);
+      add(`    error_log  /var/log/nginx/${apex}.error.log warn;`);
+    }
+    if (on('headers') && t !== 'redirect') {
+      add();
+      add('    # Security headers (a location that uses add_header would drop these — this config avoids that)');
+      if (https && on('hsts')) add('    add_header Strict-Transport-Security "max-age=31536000" always;');
+      add('    add_header X-Content-Type-Options "nosniff" always;');
+      add('    add_header X-Frame-Options "SAMEORIGIN" always;');
+      add('    add_header Referrer-Policy "strict-origin-when-cross-origin" always;');
+    } else if (https && on('hsts')) {
+      add();
+      add('    add_header Strict-Transport-Security "max-age=31536000" always;');
+    }
+    if (on('gzip') && t !== 'redirect') {
+      add();
+      add('    gzip on;');
+      add('    gzip_vary on;');
+      add('    gzip_proxied any;');
+      add('    gzip_comp_level 5;');
+      add('    gzip_min_length 256;');
+      add('    gzip_types text/plain text/css text/javascript application/javascript application/json application/xml application/rss+xml image/svg+xml;');
+    }
+    const limit = rate > 0 && t !== 'redirect' ? `        limit_req zone=${id}_limit burst=${Math.max(10, rate * 2)} nodelay;` : '';
+
+    if (t === 'redirect') {
+      const target = v('target').replace(/\/+$/, '');
+      let ok = false;
+      try { ok = /^https?:$/.test(new URL(target).protocol); } catch { /* invalid */ }
+      if (!ok) P.push({ kind: 'err', text: 'Redirect target must be a full URL like <code>https://www.example.org</code>.' });
+      add();
+      add(`    return ${v('code')} ${target}${on('keepPath') ? '$request_uri' : ''};`);
+    } else if (t === 'proxy') {
+      const to = Math.max(1, Math.floor(+v('timeout') || 60));
+      add();
+      add('    location / {');
+      if (limit) add(limit);
+      add(`        proxy_pass http://${upstream};`);
+      add('        proxy_http_version 1.1;');
+      add('        proxy_set_header Host              $host;');
+      add('        proxy_set_header X-Real-IP         $remote_addr;');
+      add('        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;');
+      add('        proxy_set_header X-Forwarded-Proto $scheme;');
+      if (ws) {
+        add('        proxy_set_header Upgrade           $http_upgrade;');
+        add('        proxy_set_header Connection        $connection_upgrade;');
+      }
+      add(`        proxy_read_timeout ${to}s;`);
+      add(`        proxy_send_timeout ${to}s;`);
+      add('    }');
+    } else {
+      const root = v('root');
+      if (!root.startsWith('/')) P.push({ kind: 'err', text: 'Document root must be an absolute path, e.g. <code>/var/www/example.com/html</code>.' });
+      add();
+      add(`    root ${root};`);
+      add(`    index ${t === 'php' ? 'index.php index.html' : 'index.html'};`);
+      add();
+      add('    location / {');
+      if (limit && t !== 'php') add(limit);
+      add(`        try_files ${t === 'spa' ? '$uri $uri/ /index.html' : t === 'php' ? '$uri $uri/ /index.php?$query_string' : '$uri $uri/ =404'};`);
+      add('    }');
+      if (t === 'spa') {
+        add();
+        add('    # Always revalidate the app shell so new deploys show up immediately');
+        add('    location = /index.html {');
+        add('        expires -1;');
+        add('    }');
+      }
+      if (t === 'php') {
+        const fpm = v('fpm');
+        if (!/^(unix:\/\S+|[a-z0-9.-]+:\d{1,5})$/i.test(fpm)) P.push({ kind: 'err', text: 'PHP-FPM address should look like <code>unix:/run/php/php8.3-fpm.sock</code> or <code>127.0.0.1:9000</code>.' });
+        add();
+        add('    location ~ \\.php$ {');
+        if (limit) add(limit);
+        add('        try_files $uri =404;');
+        add('        fastcgi_split_path_info ^(.+\\.php)(/.+)$;');
+        add(`        fastcgi_pass ${fpm};`);
+        add('        fastcgi_index index.php;');
+        add('        include fastcgi_params;');
+        add('        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;');
+        add('        fastcgi_param DOCUMENT_ROOT $realpath_root;');
+        add('    }');
+      }
+      if (on('cache')) {
+        add();
+        add('    # Long cache for static files (use fingerprinted names like app.3f9a1c.js)');
+        add('    location ~* \\.(?:css|js|mjs|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf)$ {');
+        add('        expires 30d;');
+        add('        access_log off;');
+        add('        try_files $uri =404;');
+        add('    }');
+      }
+    }
+    if (t !== 'redirect') {
+      add();
+      add('    # Block hidden files such as .env and .git');
+      add('    location ~ /\\.(?!well-known) {');
+      add('        deny all;');
+      add('    }');
+    }
+    add('}');
+
+    const conf = out.join('\n') + '\n';
+    show(byId('out'), conf, 'nginx');
+
+    const file = v('fname') || `${apex}.conf`;
+    const certNames = (wwwMode === 'none' ? [apex] : [apex, `www.${apex}`]).map((n) => `-d ${n}`).join(' ');
+    const steps = [
+      ...(tls === 'le' ? [`# 1. Get the certificate first (DNS for ${wwwMode === 'none' ? apex : `${apex} and www.${apex}`} must point to this server)`, 'sudo apt install certbot python3-certbot-nginx', `sudo certbot certonly --nginx ${certNames}`, '', '# 2. Install the config'] : ['# Install the config']),
+      `sudo cp ${file} /etc/nginx/sites-available/${file}`,
+      `sudo ln -s /etc/nginx/sites-available/${file} /etc/nginx/sites-enabled/`,
+      ...(t !== 'proxy' && t !== 'redirect' ? [`sudo mkdir -p ${v('root')}`] : []),
+      ...(tls === 'le' ? ['sudo mkdir -p /var/www/certbot'] : []),
+      '',
+      '# Check, then reload without downtime',
+      'sudo nginx -t && sudo systemctl reload nginx',
+    ];
+    show(byId('install'), steps.join('\n') + '\n', 'bash');
+
+    if (https && secondary) P.push({ kind: 'warn', text: `The certificate must cover both <code>${apex}</code> and <code>www.${apex}</code>${tls === 'le' ? ' — the certbot command below requests both' : ''}.` });
+    if (!P.some((p) => p.kind === 'err')) P.unshift({ kind: 'ok', text: `${out.filter((l) => l === 'server {').length} server block${out.filter((l) => l === 'server {').length > 1 ? 's' : ''} for ${esc(names)}${https ? ' over HTTPS' : ''}.` });
+    notes(byId('notes'), P);
+  }
+
+  const form = byId('form');
+  form.addEventListener('input', (e) => { if ((e.target as HTMLElement).id === 'domain') syncDefaults(); sync(); generate(); });
+  form.addEventListener('change', (e) => { if ((e.target as HTMLInputElement).name === 'type' || (e.target as HTMLElement).id === 'tls') syncDefaults(); sync(); generate(); });
+  byId('fname').addEventListener('input', generate);
+  wireOutput();
+  syncDefaults(true);
+  sync();
+  generate();
+</script>

@@ -3,39 +3,74 @@
  * One layout ("scene") feeds both renderers, so the canvas preview, the PNG and the SVG always match.
  * Highlighting is Prism's tokenizer; colours come from the THEMES palettes below. Runs in the browser only.
  */
-import Prism from 'prismjs';
-import 'prismjs/components/prism-markup-templating';
-import 'prismjs/components/prism-typescript';
-import 'prismjs/components/prism-jsx';
-import 'prismjs/components/prism-tsx';
-import 'prismjs/components/prism-python';
-import 'prismjs/components/prism-java';
-import 'prismjs/components/prism-c';
-import 'prismjs/components/prism-cpp';
-import 'prismjs/components/prism-csharp';
-import 'prismjs/components/prism-go';
-import 'prismjs/components/prism-rust';
-import 'prismjs/components/prism-php';
-import 'prismjs/components/prism-ruby';
-import 'prismjs/components/prism-kotlin';
-import 'prismjs/components/prism-swift';
-import 'prismjs/components/prism-dart';
-import 'prismjs/components/prism-sql';
-import 'prismjs/components/prism-scss';
-import 'prismjs/components/prism-json';
-import 'prismjs/components/prism-yaml';
-import 'prismjs/components/prism-toml';
-import 'prismjs/components/prism-markdown';
-import 'prismjs/components/prism-bash';
-import 'prismjs/components/prism-powershell';
-import 'prismjs/components/prism-docker';
-import 'prismjs/components/prism-graphql';
-import 'prismjs/components/prism-lua';
-import 'prismjs/components/prism-r';
-import 'prismjs/components/prism-diff';
-import 'prismjs/components/prism-nginx';
-import 'prismjs/components/prism-hcl';
-import 'prismjs/components/prism-ini';
+import Prism, { register } from '../prism';
+import l_markup_templating from 'prismjs/components/prism-markup-templating.min.js?raw';
+import l_typescript from 'prismjs/components/prism-typescript.min.js?raw';
+import l_jsx from 'prismjs/components/prism-jsx.min.js?raw';
+import l_tsx from 'prismjs/components/prism-tsx.min.js?raw';
+import l_python from 'prismjs/components/prism-python.min.js?raw';
+import l_java from 'prismjs/components/prism-java.min.js?raw';
+import l_c from 'prismjs/components/prism-c.min.js?raw';
+import l_cpp from 'prismjs/components/prism-cpp.min.js?raw';
+import l_csharp from 'prismjs/components/prism-csharp.min.js?raw';
+import l_go from 'prismjs/components/prism-go.min.js?raw';
+import l_rust from 'prismjs/components/prism-rust.min.js?raw';
+import l_php from 'prismjs/components/prism-php.min.js?raw';
+import l_ruby from 'prismjs/components/prism-ruby.min.js?raw';
+import l_kotlin from 'prismjs/components/prism-kotlin.min.js?raw';
+import l_swift from 'prismjs/components/prism-swift.min.js?raw';
+import l_dart from 'prismjs/components/prism-dart.min.js?raw';
+import l_sql from 'prismjs/components/prism-sql.min.js?raw';
+import l_scss from 'prismjs/components/prism-scss.min.js?raw';
+import l_json from 'prismjs/components/prism-json.min.js?raw';
+import l_yaml from 'prismjs/components/prism-yaml.min.js?raw';
+import l_toml from 'prismjs/components/prism-toml.min.js?raw';
+import l_markdown from 'prismjs/components/prism-markdown.min.js?raw';
+import l_bash from 'prismjs/components/prism-bash.min.js?raw';
+import l_powershell from 'prismjs/components/prism-powershell.min.js?raw';
+import l_docker from 'prismjs/components/prism-docker.min.js?raw';
+import l_graphql from 'prismjs/components/prism-graphql.min.js?raw';
+import l_lua from 'prismjs/components/prism-lua.min.js?raw';
+import l_r from 'prismjs/components/prism-r.min.js?raw';
+import l_diff from 'prismjs/components/prism-diff.min.js?raw';
+import l_nginx from 'prismjs/components/prism-nginx.min.js?raw';
+import l_hcl from 'prismjs/components/prism-hcl.min.js?raw';
+import l_ini from 'prismjs/components/prism-ini.min.js?raw';
+
+register(
+  ['markup-templating', l_markup_templating],
+  ['typescript', l_typescript],
+  ['jsx', l_jsx],
+  ['tsx', l_tsx],
+  ['python', l_python],
+  ['java', l_java],
+  ['c', l_c],
+  ['cpp', l_cpp],
+  ['csharp', l_csharp],
+  ['go', l_go],
+  ['rust', l_rust],
+  ['php', l_php],
+  ['ruby', l_ruby],
+  ['kotlin', l_kotlin],
+  ['swift', l_swift],
+  ['dart', l_dart],
+  ['sql', l_sql],
+  ['scss', l_scss],
+  ['json', l_json],
+  ['yaml', l_yaml],
+  ['toml', l_toml],
+  ['markdown', l_markdown],
+  ['bash', l_bash],
+  ['powershell', l_powershell],
+  ['docker', l_docker],
+  ['graphql', l_graphql],
+  ['lua', l_lua],
+  ['r', l_r],
+  ['diff', l_diff],
+  ['nginx', l_nginx],
+  ['hcl', l_hcl],
+  ['ini', l_ini],
+);
 
 import jb400 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url';
 import jb700 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2?url';

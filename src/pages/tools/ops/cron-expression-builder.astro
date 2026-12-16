@@ -1,0 +1,226 @@
+---
+import DevToolLayout from '../../../layouts/DevToolLayout.astro';
+import { FIELDS } from '../../../lib/ops/cron';
+import '../../../styles/ops.css';
+
+const PRESETS: [string, string][] = [
+  ['Every minute', '* * * * *'], ['Every 5 minutes', '*/5 * * * *'], ['Every 15 minutes', '*/15 * * * *'], ['Every hour', '0 * * * *'],
+  ['Every day at midnight', '0 0 * * *'], ['Every day at 09:00', '0 9 * * *'], ['Weekdays at 09:00', '0 9 * * 1-5'], ['Every Sunday at 03:00', '0 3 * * 0'],
+  ['1st of the month', '0 0 1 * *'], ['Every 6 hours', '0 */6 * * *'], ['Business hours, every 30 min', '*/30 9-17 * * 1-5'], ['Once a year (Jan 1)', '0 0 1 1 *'],
+];
+---
+<DevToolLayout
+  category="ops" categoryLabel="devops tools" color="blue"
+  slug="cron-expression-builder"
+  name="Cron Expression Builder"
+  description="Build, check and understand cron expressions. Plain-English description, the next run times in your time zone or UTC, field-by-field editing, presets, and ready-to-paste crontab, GitHub Actions and Kubernetes CronJob snippets."
+  icon="clock"
+  heading="Cron Expression Builder"
+  lead="Type or build a cron schedule and see exactly when it runs: a plain-English summary, the next run times, and clear errors when something's off. Then copy it straight into crontab, GitHub Actions or a Kubernetes CronJob."
+  steps={[
+    ['Start from a preset', 'Or type an expression — five fields: minute, hour, day of month, month, day of week.'],
+    ['Check the schedule', 'Read the summary and the next run times. Switch between your local time and UTC.'],
+    ['Use it', 'Copy the expression or a ready-made snippet for crontab, GitHub Actions or Kubernetes.'],
+  ]}
+>
+  <div class="dt-card">
+    <label class="cr-main"><span>
+      <span class="op-help">Cron expression</span></span>
+      <input type="text" id="expr" value="*/30 9-17 * * 1-5" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="desc" />
+    </label>
+    <p class="cr-desc" id="desc" role="status" aria-live="polite"></p>
+    <div class="cr-fields" id="fields">
+      {FIELDS.map((f, i) => (
+        <label>
+          <input type="text" data-i={i} spellcheck="false" autocomplete="off" aria-label={f.label} />
+          <span>{f.label}</span>
+          <small>{f.min}–{f.key === 'dow' ? '6' : f.max}{f.names ? `, ${f.names[0]}–${f.names[f.names.length - 1]}` : ''}</small>
+        </label>
+      ))}
+    </div>
+    <div class="dt-row mt-4">
+      <button type="button" class="dt-small dt-copy" id="copy">Copy expression</button>
+    </div>
+  </div>
+
+  <div class="dt-card">
+    <span class="op-help">Presets</span>
+    <div class="op-chips mt-2" id="presets">
+      {PRESETS.map(([label, e]) => <button type="button" data-e={e} title={e}>{label}</button>)}
+    </div>
+  </div>
+
+  <div class="cr-two">
+    <div class="dt-card">
+      <div class="op-card-head">
+        <h3 class="cr-h">Next runs</h3>
+        <div class="dt-seg" id="tz" role="group" aria-label="Time zone">
+          <button type="button" data-value="local" aria-pressed="true" id="tz-local">Local</button>
+          <button type="button" data-value="utc" aria-pressed="false">UTC</button>
+        </div>
+      </div>
+      <ol class="cr-runs" id="runs"></ol>
+      <p class="op-help mt-2">Cron runs in the time zone of the machine it's on. Servers, GitHub Actions and most Kubernetes clusters use <b>UTC</b>.</p>
+    </div>
+
+    <div class="dt-card">
+      <h3 class="cr-h">Syntax</h3>
+      <table class="dt-table mt-2">
+        <tbody>
+          <tr><td>*</td><th>any value</th></tr>
+          <tr><td>,</td><th>list — <code>1,15</code> = 1st and 15th</th></tr>
+          <tr><td>-</td><th>range — <code>1-5</code> = Monday to Friday</th></tr>
+          <tr><td>/</td><th>step — <code>*/10</code> = every 10th</th></tr>
+          <tr><td>JAN–DEC</td><th>month names</th></tr>
+          <tr><td>SUN–SAT</td><th>day names (0 and 7 are Sunday)</th></tr>
+          <tr><td>@daily</td><th>shortcuts: @hourly, @daily, @weekly, @monthly, @yearly, @reboot</th></tr>
+        </tbody>
+      </table>
+      <p class="op-help mt-2">If both day of month and day of week are set, the job runs when <b>either</b> matches — <code>0 0 1 * 1</code> runs on the 1st <i>and</i> every Monday.</p>
+    </div>
+  </div>
+
+  <div class="dt-card">
+    <div class="op-card-head">
+      <h3 class="cr-h">Use it</h3>
+      <div class="dt-seg" id="use" role="group" aria-label="Snippet">
+        <button type="button" data-value="crontab" aria-pressed="true">crontab</button>
+        <button type="button" data-value="gha" aria-pressed="false">GitHub Actions</button>
+        <button type="button" data-value="k8s" aria-pressed="false">Kubernetes</button>
+      </div>
+      <button type="button" class="dt-small" data-copy-code="snippet">Copy</button>
+    </div>
+    <pre class="op-code mt-3"><code id="snippet"></code></pre>
+    <p class="op-help mt-2" id="use-note"></p>
+  </div>
+</DevToolLayout>
+
+<style is:global>
+  .cr-main { display: grid; gap: 6px; }
+  .dt .cr-main input { font: 600 clamp(22px, 4vw, 34px)/1.2 var(--font-mono); padding: 12px 16px; min-height: 64px; letter-spacing: .02em; }
+  .dt .cr-main input.bad { border-color: var(--pt-acc); }
+  .cr-desc { margin: 14px 0 0; font: 500 clamp(17px, 2.2vw, 21px)/1.45 var(--font-display); color: var(--pt-ink); min-height: 1.45em; }
+  .cr-desc.err { color: var(--pt-acc); font-size: 16px; font-family: inherit; }
+  .cr-desc small { display: block; font-size: 14px; color: var(--warn, #d97706); margin-top: 4px; font-family: var(--font-body, inherit); }
+  .cr-fields { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+  .cr-fields label { display: grid; gap: 4px; text-align: center; }
+  .dt .cr-fields input { text-align: center; font-size: 17px; }
+  .dt .cr-fields input.bad { border-color: var(--pt-acc); box-shadow: 0 0 0 1px var(--pt-acc); }
+  .cr-fields span { font-size: 13px; color: var(--pt-ink); }
+  .cr-fields small { font-size: 11.5px; color: var(--text-3); }
+  .cr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .cr-two .dt-card { margin: 0; }
+  .cr-h { font: 600 17px/1.3 var(--font-display); margin: 0 auto 0 0; }
+  .cr-runs { margin: 12px 0 0; padding: 0; display: grid; gap: 2px; counter-reset: r; }
+  .cr-runs li { list-style: none; display: flex; gap: 12px; align-items: baseline; padding: 7px 4px; border-bottom: 1px solid var(--pt-line); font: 14.5px var(--font-mono); counter-increment: r; }
+  .cr-runs li::before { content: counter(r); color: var(--text-3); width: 1.6em; text-align: right; font-size: 12px; }
+  .cr-runs li span { margin-left: auto; color: var(--pt-mute); font-size: 12.5px; font-family: inherit; }
+  .cr-runs li.none { color: var(--pt-mute); font-family: inherit; }
+  .cr-runs li.none::before { content: none; }
+  .dt-table th { font-weight: 400; color: var(--pt-ink); }
+  .dt-table td { white-space: nowrap; width: 1%; }
+  @media (max-width: 800px) {
+    .cr-two { grid-template-columns: 1fr; }
+    .cr-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+</style>
+
+<script>
+  import { byId, esc, segmented, copyText } from '../../../lib/dev-tools/client';
+  import { parse, describe, nextRuns, CronError, type Parsed } from '../../../lib/ops/cron';
+  import { show, wireOutput } from '../../../lib/ops/client';
+
+  const expr = byId<HTMLInputElement>('expr'), desc = byId('desc'), runs = byId('runs');
+  const inputs = [...byId('fields').querySelectorAll<HTMLInputElement>('input')];
+  const tz = segmented(byId('tz'), () => render());
+  const use = segmented(byId('use'), () => render());
+  let parsed: Parsed | null = null;
+
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  byId('tz-local').textContent = `Local (${zone.split('/').pop()!.replace(/_/g, ' ')})`;
+
+  function fmt(d: Date, utc: boolean) {
+    return d.toLocaleString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: utc ? 'UTC' : undefined });
+  }
+  function rel(ms: number) {
+    const m = Math.round(ms / 60000);
+    if (m < 60) return `in ${m} min`;
+    const h = Math.round(m / 60);
+    if (h < 48) return `in ${h} h`;
+    const d = Math.round(h / 24);
+    return d < 60 ? `in ${d} days` : `in ${Math.round(d / 30)} months`;
+  }
+
+  function syncFields(fromExpr: boolean) {
+    const toks = expr.value.trim().split(/\s+/);
+    if (fromExpr) {
+      const simple = toks.length === 5 && !expr.value.trim().startsWith('@');
+      inputs.forEach((inp, i) => { if (document.activeElement !== inp) inp.value = simple ? toks[i] : (parsed?.fields[i]?.text ?? ''); });
+    }
+  }
+
+  function render() {
+    inputs.forEach((i) => i.classList.remove('bad'));
+    expr.classList.remove('bad');
+    try {
+      parsed = parse(expr.value);
+      desc.className = 'cr-desc';
+      desc.innerHTML = esc(describe(parsed)) + parsed.warnings.map((w) => `<small>${esc(w)}</small>`).join('');
+    } catch (e) {
+      parsed = null;
+      const err = e as CronError;
+      desc.className = 'cr-desc err';
+      desc.textContent = err.message;
+      expr.classList.add('bad');
+      if (err.field >= 0) inputs[err.field]?.classList.add('bad');
+    }
+    syncFields(true);
+
+    const utc = tz.get() === 'utc';
+    if (!parsed) runs.innerHTML = '<li class="none">Fix the expression to see when it runs.</li>';
+    else if (parsed.reboot) runs.innerHTML = '<li class="none">Runs once each time the machine (or cron daemon) starts.</li>';
+    else {
+      const now = new Date();
+      const list = nextRuns(parsed, now, 10, utc);
+      runs.innerHTML = list.length
+        ? list.map((d) => `<li>${esc(fmt(d, utc))}<span>${rel(d.getTime() - now.getTime())}</span></li>`).join('')
+        : '<li class="none">This schedule never runs — that date doesn’t exist (e.g. 30 February).</li>';
+    }
+
+    const e = expr.value.trim() || '* * * * *';
+    const kind = use.get();
+    const note = byId('use-note');
+    if (kind === 'crontab') {
+      show(byId('snippet'), `# Edit with: crontab -e\n${e} /path/to/command >> /var/log/myjob.log 2>&1\n`, 'bash');
+      note.textContent = 'Use full paths in cron — it runs with a minimal PATH and environment.';
+    } else if (kind === 'gha') {
+      const bad = e.startsWith('@') || (parsed && parsed.fields[0]?.values.size > 12);
+      show(byId('snippet'), `on:\n  schedule:\n    - cron: '${e}'  # UTC\n  workflow_dispatch: # also allow manual runs\n`, 'yaml');
+      note.textContent = bad
+        ? 'GitHub Actions doesn’t accept @ shortcuts and won’t run more often than every 5 minutes. Use a 5-field expression.'
+        : 'GitHub Actions schedules run in UTC, can start a few minutes late, and the shortest interval is every 5 minutes.';
+    } else {
+      show(byId('snippet'), `apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: my-job\nspec:\n  schedule: "${e}"\n  timeZone: "Etc/UTC"\n  concurrencyPolicy: Forbid\n  jobTemplate:\n    spec:\n      template:\n        spec:\n          restartPolicy: OnFailure\n          containers:\n            - name: job\n              image: busybox:1.36\n              command: ["sh", "-c", "echo hello"]\n`, 'yaml');
+      note.textContent = 'timeZone needs Kubernetes 1.27 or later. concurrencyPolicy: Forbid skips a run if the previous one is still going.';
+    }
+  }
+
+  expr.addEventListener('input', render);
+  inputs.forEach((inp) => inp.addEventListener('input', () => {
+    expr.value = inputs.map((i) => i.value.trim() || '*').join(' ');
+    render();
+  }));
+  byId('presets').addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-e]');
+    if (!b) return;
+    expr.value = b.dataset.e!;
+    render();
+  });
+  byId('copy').addEventListener('click', () => copyText(expr.value.trim(), byId('copy')));
+
+  // ?cron=... deep link
+  const q = new URLSearchParams(location.search).get('cron');
+  if (q) expr.value = q;
+  wireOutput();
+  render();
+</script>

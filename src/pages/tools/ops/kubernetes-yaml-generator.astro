@@ -1,0 +1,281 @@
+---
+import DevToolLayout from '../../../layouts/DevToolLayout.astro';
+import '../../../styles/ops.css';
+---
+<DevToolLayout
+  category="ops" categoryLabel="devops tools" color="blue"
+  slug="kubernetes-yaml-generator"
+  name="Kubernetes YAML Generator"
+  description="Generate Kubernetes manifests for a Deployment with Service, Ingress, HorizontalPodAutoscaler, ConfigMap and Secret — with resources, health probes and a hardened security context. Validated as you type."
+  icon="boxes"
+  heading="Kubernetes YAML Generator"
+  lead="Describe your app once and get production-ready manifests: a Deployment with resources, probes and a locked-down security context, plus the Service, Ingress, autoscaler, ConfigMap and Secret it needs — in one file."
+  privacy="Runs in your browser — nothing you type leaves your device."
+  steps={[
+    ['Describe the app', 'Name, image, port and replicas. Add environment variables and secrets if it needs them.'],
+    ['Choose what to create', 'Tick Service, Ingress or autoscaler. Each section only appears when you need it.'],
+    ['Apply it', 'Download the file and run kubectl apply -f app.yaml. Problems such as invalid names are flagged first.'],
+  ]}
+>
+  <div class="op-gen">
+    <div class="op-form" id="form">
+      <div class="op-card">
+        <h3>App</h3>
+        <div class="op-grid">
+          <label>Name<input type="text" id="name" value="web" spellcheck="false" /></label>
+          <label>Namespace<input type="text" id="ns" value="default" spellcheck="false" /></label>
+          <label class="op-wide">Image<input type="text" id="image" value="ghcr.io/acme/web:1.4.2" spellcheck="false" /></label>
+          <label>Container port<input type="number" id="port" value="8080" min="1" max="65535" /></label>
+          <label>Replicas<input type="number" id="replicas" value="2" min="0" max="1000" /></label>
+          <label class="dt-check op-wide"><input type="checkbox" id="mkns" /> Also create the namespace</label>
+        </div>
+      </div>
+
+      <div class="op-card">
+        <h3>Configuration</h3>
+        <div class="op-grid">
+          <label class="op-wide">Environment variables<textarea id="env" rows="3" spellcheck="false">LOG_LEVEL=info
+FEATURE_X=true</textarea><span class="op-help">KEY=value, one per line</span></label>
+          <label class="dt-check op-wide"><input type="checkbox" id="cm" checked /> Store them in a ConfigMap</label>
+          <label class="op-wide">Secrets<textarea id="secret" rows="2" spellcheck="false" placeholder="DATABASE_PASSWORD=…">DATABASE_PASSWORD=change-me</textarea><span class="op-help">Become a Secret mounted as env vars. Don't commit real values — use a secrets manager or sealed secrets in git.</span></label>
+        </div>
+      </div>
+
+      <div class="op-card">
+        <h3>Resources &amp; health</h3>
+        <div class="op-grid">
+          <label>CPU request<input type="text" id="cpuReq" value="100m" spellcheck="false" /></label>
+          <label><span>CPU limit <span class="op-help">optional</span></span><input type="text" id="cpuLim" value="" placeholder="e.g. 500m" spellcheck="false" /></label>
+          <label>Memory request<input type="text" id="memReq" value="128Mi" spellcheck="false" /></label>
+          <label>Memory limit<input type="text" id="memLim" value="256Mi" spellcheck="false" /></label>
+          <label>Health probe<select id="probe"><option value="http">HTTP GET</option><option value="tcp">TCP port open</option><option value="none">None</option></select></label>
+          <label id="probePathL">Probe path<input type="text" id="probePath" value="/healthz" spellcheck="false" /></label>
+          <label class="dt-check op-wide"><input type="checkbox" id="secure" checked /> Hardened security context <span class="op-help">(non-root, no privilege escalation, all capabilities dropped)</span></label>
+        </div>
+      </div>
+
+      <div class="op-card">
+        <div class="op-card-head"><h3>Service</h3><label class="dt-check"><input type="checkbox" id="svc" checked /> Create</label></div>
+        <div class="op-grid" id="svcBox">
+          <label>Type<select id="svcType"><option>ClusterIP</option><option>NodePort</option><option>LoadBalancer</option></select></label>
+          <label>Service port<input type="number" id="svcPort" value="80" min="1" max="65535" /></label>
+          <label id="nodePortL" hidden><span>Node port <span class="op-help">optional, 30000–32767</span></span><input type="number" id="nodePort" min="30000" max="32767" /></label>
+        </div>
+      </div>
+
+      <div class="op-card">
+        <div class="op-card-head"><h3>Ingress</h3><label class="dt-check"><input type="checkbox" id="ing" checked /> Create</label></div>
+        <div class="op-grid" id="ingBox">
+          <label>Host<input type="text" id="host" value="app.example.com" spellcheck="false" /></label>
+          <label>Path<input type="text" id="path" value="/" spellcheck="false" /></label>
+          <label>Ingress class<input type="text" id="ingClass" value="nginx" spellcheck="false" /></label>
+          <label><span>cert-manager issuer <span class="op-help">optional</span></span><input type="text" id="issuer" value="letsencrypt" spellcheck="false" /></label>
+          <label class="dt-check op-wide"><input type="checkbox" id="tls" checked /> HTTPS (TLS)</label>
+        </div>
+      </div>
+
+      <div class="op-card">
+        <div class="op-card-head"><h3>Autoscaling (HPA)</h3><label class="dt-check"><input type="checkbox" id="hpa" /> Create</label></div>
+        <div class="op-grid" id="hpaBox" hidden>
+          <label>Min replicas<input type="number" id="hpaMin" value="2" min="1" /></label>
+          <label>Max replicas<input type="number" id="hpaMax" value="10" min="1" /></label>
+          <label>Target CPU %<input type="number" id="hpaCpu" value="70" min="1" max="100" /></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="op-out">
+      <div class="op-out-head">
+        <input type="text" id="fname" value="web.yaml" aria-label="File name" spellcheck="false" />
+        <button type="button" class="dt-small" data-copy-code="out">Copy</button>
+        <button type="button" class="dt-small" data-download="out" data-filename="fname">Download</button>
+      </div>
+      <pre class="op-code"><code id="out"></code></pre>
+      <ul class="op-notes" id="notes" hidden></ul>
+      <p class="op-help">Apply with <code>kubectl apply -f <span id="fname2">web.yaml</span></code>, then check with <code>kubectl get pods,svc,ingress -n <span id="ns2">default</span></code>.</p>
+    </div>
+  </div>
+</DevToolLayout>
+
+<script>
+  import { byId, esc } from '../../../lib/dev-tools/client';
+  import { toYaml, type YamlValue } from '../../../lib/ops/yaml-emit';
+  import { show, wireOutput, parsePairs, notes } from '../../../lib/ops/client';
+
+  type O = { [k: string]: YamlValue };
+  const v = (id: string) => byId<HTMLInputElement>(id).value.trim();
+  const on = (id: string) => byId<HTMLInputElement>(id).checked;
+  const num = (id: string) => Number(byId<HTMLInputElement>(id).value);
+
+  const DNS_LABEL = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
+  const CPU = /^(\d+(\.\d+)?|\.\d+)m?$/;
+  const MEM = /^(\d+(\.\d+)?|\.\d+)(Ki|Mi|Gi|Ti|Pi|k|M|G|T|P)?$/;
+  const ENV_NAME = /^[-._a-zA-Z][-._a-zA-Z0-9]*$/;
+  const HOST = /^(\*\.)?([a-z0-9]([-a-z0-9]*[a-z0-9])?\.)+[a-z]{2,63}$/;
+
+  function toMilli(cpu: string) { return cpu.endsWith('m') ? parseFloat(cpu) : parseFloat(cpu) * 1000; }
+  const MEM_UNIT: Record<string, number> = { '': 1, k: 1e3, M: 1e6, G: 1e9, T: 1e12, P: 1e15, Ki: 2 ** 10, Mi: 2 ** 20, Gi: 2 ** 30, Ti: 2 ** 40, Pi: 2 ** 50 };
+  function toBytes(mem: string) { const m = mem.match(MEM)!; return parseFloat(mem) * MEM_UNIT[m[3] ?? '']; }
+
+  function generate() {
+    const P: { kind: 'err' | 'warn' | 'ok'; text: string }[] = [];
+    const name = v('name'), ns = v('ns') || 'default', image = v('image'), port = num('port');
+    const labels = { 'app.kubernetes.io/name': name };
+    const meta = (n: string, extra: O = {}): O => ({ name: n, namespace: ns, labels, ...extra });
+
+    if (!DNS_LABEL.test(name) || name.length > 63) P.push({ kind: 'err', text: `Name <code>${esc(name)}</code> must be lowercase letters, digits and <code>-</code>, start and end with a letter or digit, at most 63 characters.` });
+    if (!DNS_LABEL.test(ns) || ns.length > 63) P.push({ kind: 'err', text: `Namespace <code>${esc(ns)}</code> must be lowercase letters, digits and <code>-</code>.` });
+    if (!image) P.push({ kind: 'err', text: 'Image is required.' });
+    else if (/\s/.test(image)) P.push({ kind: 'err', text: 'Image name cannot contain spaces.' });
+    else if (!/[:@]/.test(image.split('/').pop()!) || /:latest$/.test(image)) P.push({ kind: 'warn', text: 'Pin the image to a version tag or digest instead of <code>latest</code>, so every pod runs the same build.' });
+    if (!Number.isInteger(port) || port < 1 || port > 65535) P.push({ kind: 'err', text: 'Container port must be 1–65535.' });
+
+    const docs: O[] = [];
+    if (on('mkns') && ns !== 'default') docs.push({ apiVersion: 'v1', kind: 'Namespace', metadata: { name: ns } });
+    else if (on('mkns')) P.push({ kind: 'warn', text: 'The <code>default</code> namespace always exists, so no Namespace is created.' });
+
+    // env
+    const env = parsePairs(byId<HTMLTextAreaElement>('env').value);
+    const sec = parsePairs(byId<HTMLTextAreaElement>('secret').value);
+    for (const [k] of [...env, ...sec]) if (!ENV_NAME.test(k)) P.push({ kind: 'err', text: `<code>${esc(k)}</code> isn't a valid environment variable name.` });
+    const useCm = on('cm') && env.length > 0;
+    if (useCm) docs.push({ apiVersion: 'v1', kind: 'ConfigMap', metadata: meta(`${name}-config`), data: Object.fromEntries(env) });
+    if (sec.length) {
+      docs.push({ apiVersion: 'v1', kind: 'Secret', metadata: meta(`${name}-secrets`), type: 'Opaque', stringData: Object.fromEntries(sec) });
+      if (sec.some(([, val]) => /^(change-me|password|secret)$/i.test(val))) P.push({ kind: 'warn', text: 'A secret still has a placeholder value.' });
+    }
+
+    // container
+    const resources: O = {};
+    const req: O = {}, lim: O = {};
+    const cpuReq = v('cpuReq'), cpuLim = v('cpuLim'), memReq = v('memReq'), memLim = v('memLim');
+    for (const [label, val, re] of [['CPU request', cpuReq, CPU], ['CPU limit', cpuLim, CPU], ['Memory request', memReq, MEM], ['Memory limit', memLim, MEM]] as const)
+      if (val && !re.test(val)) P.push({ kind: 'err', text: `${label} <code>${esc(val)}</code> isn't a valid quantity (e.g. ${re === CPU ? '<code>250m</code> or <code>1</code>' : '<code>256Mi</code> or <code>1Gi</code>'}).` });
+    if (cpuReq) req.cpu = cpuReq;
+    if (memReq) req.memory = memReq;
+    if (cpuLim) lim.cpu = cpuLim;
+    if (memLim) lim.memory = memLim;
+    if (cpuReq && cpuLim && CPU.test(cpuReq) && CPU.test(cpuLim) && toMilli(cpuLim) < toMilli(cpuReq)) P.push({ kind: 'err', text: 'CPU limit is lower than the request.' });
+    if (memReq && memLim && MEM.test(memReq) && MEM.test(memLim) && toBytes(memLim) < toBytes(memReq)) P.push({ kind: 'err', text: 'Memory limit is lower than the request.' });
+    if (!memLim) P.push({ kind: 'warn', text: 'No memory limit: one leaking pod can starve others on the node.' });
+    if (Object.keys(req).length) resources.requests = req;
+    if (Object.keys(lim).length) resources.limits = lim;
+
+    const container: O = { name, image, ports: [{ name: 'http', containerPort: port }] };
+    if (env.length && !useCm) container.env = env.map(([k, val]) => ({ name: k, value: val }));
+    const envFrom: O[] = [];
+    if (useCm) envFrom.push({ configMapRef: { name: `${name}-config` } });
+    if (sec.length) envFrom.push({ secretRef: { name: `${name}-secrets` } });
+    if (envFrom.length) container.envFrom = envFrom;
+    if (Object.keys(resources).length) container.resources = resources;
+
+    const probe = byId<HTMLSelectElement>('probe').value;
+    if (probe !== 'none') {
+      const path = v('probePath') || '/';
+      if (probe === 'http' && !path.startsWith('/')) P.push({ kind: 'err', text: 'Probe path must start with <code>/</code>.' });
+      const how: O = probe === 'http' ? { httpGet: { path, port: 'http' } } : { tcpSocket: { port: 'http' } };
+      container.readinessProbe = { ...how, initialDelaySeconds: 5, periodSeconds: 10 };
+      container.livenessProbe = { ...how, initialDelaySeconds: 15, periodSeconds: 20, failureThreshold: 3 };
+    } else P.push({ kind: 'warn', text: 'Without probes, Kubernetes sends traffic to pods before they are ready and never restarts a hung one.' });
+
+    const podSpec: O = {};
+    if (on('secure')) {
+      podSpec.securityContext = { runAsNonRoot: true, seccompProfile: { type: 'RuntimeDefault' } };
+      container.securityContext = { allowPrivilegeEscalation: false, capabilities: { drop: ['ALL'] } };
+      if (port < 1024) P.push({ kind: 'warn', text: `Port ${port} is below 1024, which a non-root container usually can't bind. Use 8080 or similar inside the container and map it with the Service.` });
+    }
+    podSpec.containers = [container];
+
+    const hpa = on('hpa');
+    const dSpec: O = {};
+    const replicas = num('replicas');
+    if (!hpa) {
+      if (!Number.isInteger(replicas) || replicas < 0) P.push({ kind: 'err', text: 'Replicas must be a whole number, 0 or more.' });
+      dSpec.replicas = replicas;
+      if (replicas === 1) P.push({ kind: 'warn', text: 'With 1 replica the app is down during every rollout or node drain. 2 or more is safer.' });
+    }
+    dSpec.selector = { matchLabels: labels };
+    dSpec.template = { metadata: { labels }, spec: podSpec };
+    docs.push({ apiVersion: 'apps/v1', kind: 'Deployment', metadata: meta(name), spec: dSpec });
+
+    // service
+    const svc = on('svc');
+    if (svc) {
+      const type = byId<HTMLSelectElement>('svcType').value;
+      const sp = num('svcPort');
+      if (!Number.isInteger(sp) || sp < 1 || sp > 65535) P.push({ kind: 'err', text: 'Service port must be 1–65535.' });
+      const p: O = { name: 'http', port: sp, targetPort: 'http' };
+      const np = byId<HTMLInputElement>('nodePort').value.trim();
+      if (type === 'NodePort' && np) {
+        if (+np < 30000 || +np > 32767) P.push({ kind: 'err', text: 'Node port must be between 30000 and 32767.' });
+        p.nodePort = +np;
+      }
+      const spec: O = {};
+      if (type !== 'ClusterIP') spec.type = type;
+      spec.selector = labels;
+      spec.ports = [p];
+      docs.push({ apiVersion: 'v1', kind: 'Service', metadata: meta(name), spec });
+    }
+
+    // ingress
+    if (on('ing')) {
+      if (!svc) P.push({ kind: 'err', text: 'An Ingress needs the Service. Tick <b>Service → Create</b>.' });
+      const host = v('host').toLowerCase(), path = v('path') || '/';
+      if (host && !HOST.test(host)) P.push({ kind: 'err', text: `<code>${esc(host)}</code> isn't a valid host name.` });
+      if (!path.startsWith('/')) P.push({ kind: 'err', text: 'Ingress path must start with <code>/</code>.' });
+      const issuer = v('issuer'), tls = on('tls');
+      const metadata = meta(name);
+      if (tls && issuer) metadata.annotations = { 'cert-manager.io/cluster-issuer': issuer };
+      const spec: O = {};
+      if (v('ingClass')) spec.ingressClassName = v('ingClass');
+      if (tls) {
+        if (!host) P.push({ kind: 'err', text: 'HTTPS needs a host name.' });
+        spec.tls = [{ hosts: [host], secretName: `${name}-tls` }];
+      }
+      const rule: O = { http: { paths: [{ path, pathType: 'Prefix', backend: { service: { name, port: { name: 'http' } } } }] } };
+      spec.rules = [host ? { host, ...rule } : rule];
+      docs.push({ apiVersion: 'networking.k8s.io/v1', kind: 'Ingress', metadata, spec });
+    }
+
+    // hpa
+    if (hpa) {
+      const min = num('hpaMin'), max = num('hpaMax'), cpu = num('hpaCpu');
+      if (!(min >= 1) || !(max >= 1) || min > max) P.push({ kind: 'err', text: 'Autoscaler: min must be at least 1 and not more than max.' });
+      if (!(cpu >= 1 && cpu <= 100)) P.push({ kind: 'err', text: 'Target CPU must be 1–100%.' });
+      if (!cpuReq) P.push({ kind: 'err', text: 'CPU-based autoscaling needs a CPU request.' });
+      docs.push({
+        apiVersion: 'autoscaling/v2', kind: 'HorizontalPodAutoscaler', metadata: meta(name),
+        spec: { scaleTargetRef: { apiVersion: 'apps/v1', kind: 'Deployment', name }, minReplicas: min, maxReplicas: max, metrics: [{ type: 'Resource', resource: { name: 'cpu', target: { type: 'Utilization', averageUtilization: cpu } } }] },
+      });
+    }
+
+    const kinds = docs.map((d) => d.kind as string);
+    if (!P.some((p) => p.kind === 'err')) P.unshift({ kind: 'ok', text: `${docs.length} manifests: ${kinds.join(', ')}.` });
+    show(byId('out'), docs.map((d) => toYaml(d)).join('---\n'), 'yaml');
+    notes(byId('notes'), P);
+    byId('ns2').textContent = ns;
+    byId('fname2').textContent = byId<HTMLInputElement>('fname').value;
+  }
+
+  function sync() {
+    byId('svcBox').hidden = !on('svc');
+    byId('ingBox').hidden = !on('ing');
+    byId('hpaBox').hidden = !on('hpa');
+    byId('nodePortL').hidden = byId<HTMLSelectElement>('svcType').value !== 'NodePort';
+    byId('probePathL').hidden = byId<HTMLSelectElement>('probe').value !== 'http';
+    byId<HTMLInputElement>('replicas').disabled = on('hpa');
+  }
+
+  let lastName = v('name');
+  byId('name').addEventListener('input', () => {
+    const f = byId<HTMLInputElement>('fname');
+    if (f.value === `${lastName}.yaml`) f.value = `${v('name') || 'app'}.yaml`;
+    lastName = v('name');
+  });
+  byId('form').addEventListener('input', () => { sync(); generate(); });
+  byId('form').addEventListener('change', () => { sync(); generate(); });
+  byId('fname').addEventListener('input', generate);
+  wireOutput();
+  sync();
+  generate();
+</script>

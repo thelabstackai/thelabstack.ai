@@ -1,0 +1,260 @@
+---
+import DevToolLayout from '../../../layouts/DevToolLayout.astro';
+import '../../../styles/ops.css';
+---
+<DevToolLayout
+  category="ops" categoryLabel="devops tools" color="blue"
+  slug="cicd-yaml-validator"
+  name="CI/CD YAML Validator"
+  description="Validate GitHub Actions workflows, .gitlab-ci.yml and CircleCI config in your browser: YAML syntax, the official schemas, and checks like unknown needs, undefined stages, dependency loops, typos and retired runners — with line numbers."
+  icon="git-branch"
+  heading="CI/CD YAML Validator"
+  lead="Paste a GitHub Actions workflow, a .gitlab-ci.yml or a CircleCI config and find mistakes before you push: syntax errors, misspelled keys, jobs that need jobs that don't exist, undefined stages, loops and retired runners — each with its line number."
+  steps={[
+    ['Paste or open your file', 'The platform is detected automatically, or pick it yourself.'],
+    ['Read the issues', 'Each one has a line number and, for typos, a suggested fix. Click it to jump to the line.'],
+    ['Fix and re-check', 'It re-validates as you type. Nothing is uploaded — handy for private pipelines.'],
+  ]}
+>
+  <div class="dt-row">
+    <div class="dt-seg" id="platform" role="group" aria-label="Platform">
+      <button type="button" data-value="auto" aria-pressed="true">Auto-detect</button>
+      <button type="button" data-value="github" aria-pressed="false">GitHub Actions</button>
+      <button type="button" data-value="gitlab" aria-pressed="false">GitLab CI</button>
+      <button type="button" data-value="circleci" aria-pressed="false">CircleCI</button>
+    </div>
+  </div>
+
+  <div class="cv mt-4">
+    <div class="dt-pane">
+      <div class="dt-pane-head">
+        <span id="ed-label">Pipeline YAML</span>
+        <select id="sample" class="cv-mini" aria-label="Load an example">
+          <option value="">Examples…</option>
+          <option value="github">GitHub Actions (with mistakes)</option>
+          <option value="gitlab">GitLab CI (with mistakes)</option>
+          <option value="circleci">CircleCI (with mistakes)</option>
+        </select>
+        <button type="button" class="dt-small" id="open-btn">Open file…</button>
+        <input type="file" id="open" accept=".yml,.yaml,text/yaml,text/plain" hidden />
+        <button type="button" class="dt-small" id="clear">Clear</button>
+      </div>
+      <div class="cv-ed">
+        <div class="cv-gutter" id="gutter" aria-hidden="true"></div>
+        <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-labelledby="ed-label" placeholder="Paste your workflow YAML here…"></textarea>
+      </div>
+    </div>
+    <div class="cv-side">
+      <div class="cv-status" id="status" role="status" aria-live="polite"></div>
+      <ul class="cv-issues" id="issues"></ul>
+      <p class="op-help mt-3">Checked against the official schemas (GitHub Actions from SchemaStore, GitLab’s and CircleCI’s own) plus extra checks. It can’t see secrets, variables or files pulled in with <code>include:</code>, so a clean result here is a strong sign, not a guarantee.</p>
+    </div>
+  </div>
+</DevToolLayout>
+
+<style is:global>
+  .cv { display: grid; gap: 20px; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
+  .dt .cv-mini { min-height: 36px; width: auto; font-size: 14px; padding: 0 8px; }
+  .cv-ed { display: grid; grid-template-columns: auto 1fr; border: 1px solid var(--pt-line); border-radius: 10px; background: var(--pt-well); overflow: hidden; height: min(70vh, 640px); }
+  .cv-ed:focus-within { outline: 3px solid var(--pt-acc); outline-offset: 2px; }
+  .cv-gutter { font: 13.5px/1.6 var(--font-mono); color: var(--text-3); text-align: right; padding: 10px 8px 10px 12px; user-select: none; overflow: hidden; border-right: 1px solid var(--pt-line); min-width: 3.2em; }
+  .cv-gutter div { height: 1.6em; }
+  .cv-gutter .bad { color: var(--pt-acc); font-weight: 700; background: var(--pt-acc-soft); margin-right: -8px; padding-right: 8px; }
+  .cv-gutter .warn { color: #d97706; font-weight: 700; }
+  .dt .cv-ed textarea { border: 0; border-radius: 0; background: transparent; height: 100%; min-height: 0; resize: none; font: 13.5px/1.6 var(--font-mono); padding: 10px 12px; white-space: pre; overflow: auto; }
+  .dt .cv-ed textarea:focus-visible { outline: none; }
+  .cv-side { position: sticky; top: 88px; }
+  .cv-status { font: 600 18px/1.35 var(--font-display); padding: 14px 16px; border-radius: 14px; border: 1px solid var(--pt-line); background: var(--glass), var(--pt-panel); }
+  .cv-status small { display: block; font: 400 13.5px/1.5 var(--font-body, inherit); color: var(--pt-mute); margin-top: 2px; }
+  .cv-status.ok { border-color: color-mix(in srgb, var(--ok) 45%, var(--pt-line)); color: var(--ok); }
+  .cv-status.bad { border-color: color-mix(in srgb, var(--pt-acc) 50%, var(--pt-line)); color: var(--pt-acc); }
+  .cv-issues { margin: 12px 0 0; padding: 0; display: grid; gap: 8px; max-height: min(58vh, 560px); overflow: auto; }
+  .cv-issues li { list-style: none; }
+  .dt .cv-issues button { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; width: 100%; text-align: left; white-space: normal; padding: 10px 12px; min-height: 0; border-radius: 12px; line-height: 1.45; font-size: 14px; background: var(--pt-well); }
+  .cv-issues .ln { font: 600 12px var(--font-mono); padding: 2px 7px; border-radius: 6px; align-self: start; margin-top: 1px; white-space: nowrap; }
+  .cv-issues .error .ln { background: var(--pt-acc); color: var(--accent-ink); }
+  .cv-issues .warning .ln { background: #d97706; color: #fff; }
+  .cv-issues .where { grid-column: 2; font: 12px var(--font-mono); color: var(--text-3); }
+  @media (max-width: 1000px) {
+    .cv { grid-template-columns: minmax(0, 1fr); }
+    .cv-side { position: static; }
+    .cv-ed { height: 52vh; }
+  }
+</style>
+
+<script>
+  import { byId, esc, segmented, debounce } from '../../../lib/dev-tools/client';
+  import { validate, PLATFORMS, type Issue, type Platform } from '../../../lib/ops/ci-validate';
+
+  const SAMPLES: Record<string, string> = {
+    github: `name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-20.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - uses: actions/upload-artifact@v3
+        with:
+          name: coverage
+          path: coverage/
+
+  deploy:
+    needs: tset
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    enviroment: production
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./deploy.sh
+`,
+    gitlab: `stages:
+  - build
+  - test
+  - deploy
+
+default:
+  image: node:22
+
+build:
+  stage: build
+  script:
+    - npm ci
+    - npm run build
+  artifacts:
+    paths: [dist/]
+
+test:
+  stage: tests
+  needs: [biuld]
+  script: npm test
+
+deploy:
+  stage: deploy
+  scrpit:
+    - ./deploy.sh
+  when: manualy
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+`,
+    circleci: `version: 2.1
+
+jobs:
+  build:
+    docker:
+      - image: cimg/node:22.11
+    steps:
+      - checkout
+      - run: npm ci
+      - run: npm test
+
+workflows:
+  main:
+    jobs:
+      - build
+      - deploy:
+          requires: [build]
+`,
+  };
+
+  const src = byId<HTMLTextAreaElement>('src'), gutter = byId('gutter'), status = byId('status'), list = byId('issues');
+  const platform = segmented(byId('platform'), () => run());
+  let token = 0;
+  let current: Issue[] = [];
+
+  function paintGutter() {
+    const n = Math.max(1, src.value.split('\n').length);
+    const marks = new Map<number, string>();
+    for (const i of current) if (i.line) marks.set(i.line, marks.get(i.line) === 'bad' || i.level === 'error' ? 'bad' : 'warn');
+    let html = '';
+    for (let i = 1; i <= n; i++) html += `<div${marks.has(i) ? ` class="${marks.get(i)}"` : ''}>${i}</div>`;
+    gutter.innerHTML = html;
+    gutter.scrollTop = src.scrollTop;
+  }
+
+  async function run() {
+    const my = ++token;
+    const text = src.value;
+    if (!text.trim()) {
+      current = [];
+      status.className = 'cv-status';
+      status.innerHTML = 'Paste a pipeline to check it.<small>GitHub Actions, GitLab CI and CircleCI are supported.</small>';
+      list.innerHTML = '';
+      paintGutter();
+      return;
+    }
+    const choice = platform.get() as Platform | 'auto';
+    let r;
+    try { r = await validate(text, choice); } catch (e) {
+      if (my !== token) return;
+      status.className = 'cv-status bad';
+      status.innerHTML = `Couldn’t run the check.<small>${esc((e as Error).message)}</small>`;
+      return;
+    }
+    if (my !== token) return;
+    current = r.issues;
+    const errs = r.issues.filter((i) => i.level === 'error').length, warns = r.issues.length - errs;
+    const name = r.platform ? PLATFORMS[r.platform].name : '';
+    if (!r.platform && !r.issues.length) {
+      status.className = 'cv-status';
+      status.innerHTML = 'Valid YAML, but which CI is it for?<small>Choose GitHub Actions, GitLab CI or CircleCI above to check it against that platform.</small>';
+    } else if (!errs && !warns) {
+      status.className = 'cv-status ok';
+      status.innerHTML = `✓ Looks good${name ? ` — valid ${esc(name)} config` : ''}<small>${r.detected ? 'Platform detected automatically. ' : ''}No syntax, schema or structure problems found.</small>`;
+    } else {
+      status.className = errs ? 'cv-status bad' : 'cv-status';
+      const parts = [errs && `${errs} error${errs > 1 ? 's' : ''}`, warns && `${warns} warning${warns > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
+      status.innerHTML = `${parts}<small>${r.summary === 'YAML syntax' ? 'Fix the YAML syntax first — the file can’t be read until then.' : `${esc(name)}${r.detected ? ' (detected)' : ''}`}</small>`;
+    }
+    list.innerHTML = r.issues.map((i, idx) => `<li class="${i.level}"><button type="button" data-i="${idx}"><span class="ln">${i.line ? `Line ${i.line}` : i.level}</span><span>${esc(i.message)}</span>${i.where ? `<span class="where">${esc(i.where)}</span>` : ''}</button></li>`).join('');
+    paintGutter();
+  }
+
+  const later = debounce(run, 250);
+  src.addEventListener('input', () => { paintGutter(); later(); });
+  src.addEventListener('scroll', () => { gutter.scrollTop = src.scrollTop; });
+
+  list.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-i]');
+    if (!b) return;
+    const i = current[+b.dataset.i!];
+    if (!i?.line) return;
+    const lines = src.value.split('\n');
+    const start = lines.slice(0, i.line - 1).reduce((n, l) => n + l.length + 1, 0);
+    src.focus();
+    src.setSelectionRange(start, start + (lines[i.line - 1]?.length ?? 0));
+    const lh = parseFloat(getComputedStyle(src).lineHeight) || 21;
+    src.scrollTop = Math.max(0, (i.line - 4) * lh);
+    gutter.scrollTop = src.scrollTop;
+    if (matchMedia('(max-width: 1000px)').matches) src.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  byId<HTMLSelectElement>('sample').addEventListener('change', (e) => {
+    const sel = e.target as HTMLSelectElement;
+    if (SAMPLES[sel.value]) { src.value = SAMPLES[sel.value]; platform.set('auto'); run(); }
+    sel.value = '';
+  });
+  const pick = byId<HTMLInputElement>('open');
+  byId('open-btn').addEventListener('click', () => pick.click());
+  pick.addEventListener('change', async () => {
+    const f = pick.files?.[0];
+    pick.value = '';
+    if (!f) return;
+    if (f.size > 2_000_000) { status.className = 'cv-status bad'; status.innerHTML = 'That file is over 2 MB — is it really a pipeline config?'; return; }
+    src.value = await f.text();
+    run();
+  });
+  byId('clear').addEventListener('click', () => { src.value = ''; run(); src.focus(); });
+
+  src.value = SAMPLES.github;
+  run();
+</script>
