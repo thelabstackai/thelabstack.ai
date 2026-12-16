@@ -650,6 +650,49 @@
       "badge": "new"
     },
     {
+      "id": "kubectl-command-reference",
+      "name": "Kubernetes Command Reference",
+      "description": "Searchable kubectl cheat sheet with copy-ready examples for pods, deployments, logs, debugging, secrets and RBAC.",
+      "category": "ops",
+      "url": "https://thelabstack.ai/tools/ops/kubectl-command-reference/",
+      "tags": [
+        "kubernetes",
+        "k8s",
+        "kubectl",
+        "cli",
+        "command",
+        "reference",
+        "cheat sheet"
+      ],
+      "icon": "ship-wheel",
+      "status": "active",
+      "addedDate": "2026-12-16",
+      "processing": "browser",
+      "badge": "new"
+    },
+    {
+      "id": "oc-command-reference",
+      "name": "OpenShift oc Command Reference",
+      "description": "Searchable OpenShift oc cheat sheet: projects, new-app, builds, routes, image streams, SCCs and cluster admin.",
+      "category": "ops",
+      "url": "https://thelabstack.ai/tools/ops/oc-command-reference/",
+      "tags": [
+        "openshift",
+        "ocp",
+        "oc",
+        "kubernetes",
+        "cli",
+        "command",
+        "reference",
+        "cheat sheet"
+      ],
+      "icon": "layers",
+      "status": "active",
+      "addedDate": "2026-12-16",
+      "processing": "browser",
+      "badge": "new"
+    },
+    {
       "id": "nginx-configuration-generator",
       "name": "Nginx Configuration Generator",
       "description": "Generate secure Nginx configs for static sites, SPAs, reverse proxies, PHP and redirects, with HTTPS.",

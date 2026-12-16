@@ -1,0 +1,35 @@
+---
+import DevToolLayout from '../../../layouts/DevToolLayout.astro';
+import { COMMANDS, CATEGORIES } from '../../../lib/ops/k8s-commands';
+import CommandReference from '../../../components/ops/CommandReference.astro';
+import '../../../styles/ops.css';
+
+// task words people search for that don't appear literally
+const SYN: Record<string, string> = { restart: 'rollout', rollback: 'rollout undo', redeploy: 'rollout', update: 'set apply', upgrade: 'set rollout', shell: 'exec debug', ssh: 'exec debug', crash: 'logs previous', crashloopbackoff: 'logs previous describe', pending: 'describe events', why: 'describe events', remove: 'delete', permission: 'auth role', forbidden: 'auth', password: 'secret', env: 'set env configmap', variable: 'env', namespace: 'ns', switch: 'use-context', cluster: 'context nodes', yaml: 'apply', copy: 'cp', file: 'cp', tunnel: 'port-forward', localhost: 'port-forward', usage: 'top', cpu: 'top', memory: 'top', maintenance: 'drain cordon', replicas: 'scale', schedule: 'cronjob' };
+const exampleCount = COMMANDS.reduce((n, c) => n + c.ex.length, 0);
+---
+<DevToolLayout
+  category="ops" categoryLabel="devops tools" color="blue"
+  slug="kubectl-command-reference"
+  name="Kubernetes (kubectl) Command Reference"
+  description={`Searchable kubectl cheat sheet: ${COMMANDS.length} commands and ${exampleCount} copy-ready examples for contexts, pods, deployments, logs, debugging, networking, secrets, storage, jobs, nodes and RBAC.`}
+  icon="ship-wheel"
+  heading="Kubernetes Command Reference"
+  lead={`${COMMANDS.length} kubectl commands with ${exampleCount} practical, copy-ready examples — from switching contexts and reading logs to rollbacks, debugging crashing pods, secrets, node maintenance and RBAC. Search by command or by what you want to do.`}
+  privacy="Works offline once loaded — no tracking of what you search."
+  steps={[
+    ['Search', 'Type a command (rollout) or a problem (“crash”, “pending”, “permission”).'],
+    ['Narrow it down', 'Pick a category to browse related commands.'],
+    ['Copy', 'Click any example to copy it. Commands that delete or disrupt are marked in red.'],
+  ]}
+>
+  <CommandReference
+    commands={COMMANDS}
+    categories={CATEGORIES}
+    synonyms={SYN}
+    placeholder="Search kubectl… e.g. “logs”, “rollback”, “secret”"
+    emptyHint="No commands match. Try a simpler word, like “logs”, “restart” or “secret”."
+  >
+    <p class="lx-note">Using OpenShift? Every example here also works with <code>oc</code> in place of <code>kubectl</code>. See the <a href="/tools/ops/oc-command-reference/">OpenShift oc Command Reference</a> for what oc adds.</p>
+  </CommandReference>
+</DevToolLayout>

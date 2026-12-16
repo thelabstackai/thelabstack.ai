@@ -1,9 +1,11 @@
 ---
 import DevToolLayout from '../../../layouts/DevToolLayout.astro';
 import { COMMANDS, CATEGORIES } from '../../../lib/ops/linux-commands';
+import CommandReference from '../../../components/ops/CommandReference.astro';
 import '../../../styles/ops.css';
 
-const catName = Object.fromEntries(CATEGORIES);
+// a few task words people search for that don't appear literally
+const SYN: Record<string, string> = { delete: 'rm remove', remove: 'rm delete', copy: 'cp', move: 'mv rename', rename: 'mv', unzip: 'zip extract', extract: 'tar unzip', compress: 'tar gzip zip', port: 'ss lsof nc ufw', ports: 'ss lsof', firewall: 'ufw', space: 'df du disk', disk: 'df du lsblk', memory: 'free ps top', ram: 'free', cpu: 'top lscpu nproc', log: 'tail journalctl less', logs: 'tail journalctl', service: 'systemctl', restart: 'systemctl', dns: 'dig', download: 'curl wget scp', upload: 'scp rsync', install: 'apt dnf', process: 'ps kill top', ip: 'ip', permission: 'chmod chown', permissions: 'chmod chown', schedule: 'crontab', password: 'passwd', replace: 'sed', json: 'jq', version: 'os-release uname' };
 const exampleCount = COMMANDS.reduce((n, c) => n + c.ex.length, 0);
 ---
 <DevToolLayout
@@ -21,107 +23,11 @@ const exampleCount = COMMANDS.reduce((n, c) => n + c.ex.length, 0);
     ['Copy', 'Click any example to copy it. Commands that delete data are marked in red.'],
   ]}
 >
-  <div class="lx-bar">
-    <input type="search" id="q" placeholder="Search commands or tasks… e.g. “port”, “extract”, “disk”" autocomplete="off" spellcheck="false" aria-label="Search commands" />
-    <span class="lx-count" id="count" aria-live="polite"></span>
-  </div>
-  <div class="op-chips mt-3" id="cats" role="group" aria-label="Category">
-    <button type="button" data-cat="" aria-pressed="true">All</button>
-    {CATEGORIES.map(([id, name]) => <button type="button" data-cat={id} aria-pressed="false">{name}</button>)}
-  </div>
-
-  <div class="lx-list mt-5" id="list">
-    {COMMANDS.map((c) => (
-      <article class="lx-cmd" data-cat={c.cat} data-text={`${c.name} ${c.aka ?? ''} ${c.desc} ${c.ex.map((e) => `${e[0]} ${e[1]}`).join(' ')}`.toLowerCase()} id={`cmd-${c.name.replace(/[^a-z0-9]+/gi, '-')}`}>
-        <header>
-          <h2><code>{c.name}</code></h2>
-          <span class="lx-cat">{catName[c.cat]}</span>
-        </header>
-        <p>{c.desc}</p>
-        <ul>
-          {c.ex.map((e) => (
-            <li class={e[2] ? 'danger' : undefined}>
-              <button type="button" data-copy-cmd={e[0]} title="Copy"><code>{e[0]}</code></button>
-              <span>{e[2] ? '⚠ ' : ''}{e[1]}</span>
-            </li>
-          ))}
-        </ul>
-      </article>
-    ))}
-  </div>
-  <p class="dt-msg mt-4" id="empty" hidden>No commands match. Try a simpler word, like “log”, “port” or “user”.</p>
+  <CommandReference
+    commands={COMMANDS}
+    categories={CATEGORIES}
+    synonyms={SYN}
+    placeholder="Search commands or tasks… e.g. “port”, “extract”, “disk”"
+    emptyHint="No commands match. Try a simpler word, like “log”, “port” or “user”."
+  />
 </DevToolLayout>
-
-<style is:global>
-  .lx-bar { display: flex; gap: 12px; align-items: center; }
-  .dt .lx-bar input { flex: 1; font: 17px var(--font-body, inherit); min-height: 52px; padding: 0 16px; border-radius: 14px; }
-  .lx-count { font: 13px var(--font-mono); color: var(--pt-mute); white-space: nowrap; }
-  .lx-list { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); align-items: start; }
-  .lx-cmd { background: var(--glass), var(--pt-panel); border: 1px solid var(--pt-line); border-radius: 16px; padding: 16px 18px; }
-  .lx-cmd header { display: flex; align-items: baseline; gap: 10px; }
-  .lx-cmd h2 { margin: 0; font-size: 20px; }
-  .lx-cmd h2 code { font: 700 19px var(--font-mono); color: var(--lab); }
-  .lx-cat { margin-left: auto; font-size: 12px; color: var(--text-3); white-space: nowrap; }
-  .lx-cmd > p { margin: 4px 0 10px; color: var(--pt-mute); font-size: 15px; }
-  .lx-cmd ul { margin: 0; padding: 0; display: grid; gap: 8px; }
-  .lx-cmd li { list-style: none; display: grid; gap: 3px; }
-  .dt .lx-cmd li button { justify-self: start; max-width: 100%; text-align: left; white-space: normal; min-height: 0; padding: 6px 10px; border-radius: 8px; background: var(--pt-well); }
-  .lx-cmd li button code { font: 13.5px/1.45 var(--font-mono); word-break: break-word; color: var(--pt-ink); }
-  .dt .lx-cmd li button.done { border-color: var(--ok); }
-  .dt .lx-cmd li button.done::after { content: ' ✓ copied'; color: var(--ok); font-size: 12px; }
-  .lx-cmd li > span { font-size: 13.5px; color: var(--pt-mute); padding-left: 2px; }
-  .lx-cmd li.danger button { border-color: color-mix(in srgb, var(--pt-acc) 50%, var(--pt-line)); }
-  .lx-cmd li.danger > span { color: var(--pt-acc); }
-  .lx-cmd mark { background: color-mix(in srgb, var(--accent) 25%, transparent); color: inherit; border-radius: 2px; }
-</style>
-
-<script>
-  import { byId, copyText } from '../../../lib/dev-tools/client';
-
-  const q = byId<HTMLInputElement>('q'), list = byId('list'), count = byId('count'), empty = byId('empty');
-  const cards = [...list.querySelectorAll<HTMLElement>('.lx-cmd')];
-  const chips = [...byId('cats').querySelectorAll<HTMLButtonElement>('button')];
-  let cat = '';
-
-  // a few task words people search for that don't appear literally
-  const SYN: Record<string, string> = { delete: 'rm remove', remove: 'rm delete', copy: 'cp', move: 'mv rename', rename: 'mv', unzip: 'zip extract', extract: 'tar unzip', compress: 'tar gzip zip', port: 'ss lsof nc ufw', ports: 'ss lsof', firewall: 'ufw', space: 'df du disk', disk: 'df du lsblk', memory: 'free ps top', ram: 'free', cpu: 'top lscpu nproc', log: 'tail journalctl less', logs: 'tail journalctl', service: 'systemctl', restart: 'systemctl', dns: 'dig', download: 'curl wget scp', upload: 'scp rsync', install: 'apt dnf', process: 'ps kill top', ip: 'ip', permission: 'chmod chown', permissions: 'chmod chown', schedule: 'crontab', password: 'passwd', replace: 'sed', json: 'jq', version: 'os-release uname' };
-
-  // match at the start of a word, so “port” finds “ports” but not “export”
-  const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const has = (text: string, t: string) => new RegExp(`(^|[^a-z0-9])${esc(t)}`).test(text);
-
-  function apply() {
-    const terms = q.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    let shown = 0;
-    for (const c of cards) {
-      const text = c.dataset.text!;
-      const ok = (!cat || c.dataset.cat === cat) && terms.every((t) => has(text, t) || (SYN[t] ?? '').split(' ').some((s) => s && new RegExp(`(^|[^a-z0-9])${esc(s)}($|[^a-z0-9])`).test(text)));
-      c.hidden = !ok;
-      if (ok) shown++;
-    }
-    // exact command name first
-    const exact = terms.length === 1 ? cards.find((c) => !c.hidden && c.querySelector('h2')!.textContent!.trim() === terms[0]) : undefined;
-    if (exact) list.prepend(exact); else cards.forEach((c) => list.append(c));
-    count.textContent = `${shown} of ${cards.length}`;
-    empty.hidden = shown > 0;
-  }
-
-  q.addEventListener('input', apply);
-  byId('cats').addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-cat]');
-    if (!b) return;
-    cat = b.dataset.cat!;
-    chips.forEach((c) => c.setAttribute('aria-pressed', String(c === b)));
-    apply();
-  });
-  list.addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-copy-cmd]');
-    if (b) copyText(b.dataset.copyCmd!, b);
-  });
-  addEventListener('keydown', (e) => {
-    if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') { e.preventDefault(); q.focus(); }
-  });
-  const init = new URLSearchParams(location.search).get('q');
-  if (init) q.value = init;
-  apply();
-</script>
